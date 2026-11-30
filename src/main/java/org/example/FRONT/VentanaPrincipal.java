@@ -3,128 +3,78 @@ package org.example.FRONT;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
-import javax.swing.JLabel;
 import java.awt.CardLayout;
-import java.awt.Color;
-import java.awt.Font;
 
 /**
- * Ventana principal del videojuego Luciérnaga Nocturna.
- * Administra la navegación entre las diferentes pantallas.
+ * Ventana única de la aplicación. Cambia de pantalla con un CardLayout,
+ * así "Volver al inicio" no necesita cerrar ni abrir ventanas.
  */
 public class VentanaPrincipal extends JFrame {
 
-    private static final String BIENVENIDA = "BIENVENIDA";
-    private static final String INSTRUCCIONES = "INSTRUCCIONES";
-    private static final String NOMBRE = "NOMBRE";
-    private static final String JUEGO = "JUEGO";
-    private static final String GAME_OVER = "GAME_OVER";
-
-    private final CardLayout administradorTarjetas;
-    private final JPanel contenedorPrincipal;
+    /**
+     * Nombre de la pantalla de bienvenida.
+     */
+    public static final String BIENVENIDA = "bienvenida";
 
     /**
-     * Construye y configura la ventana principal.
+     * Nombre de la pantalla de instrucciones.
+     */
+    public static final String INSTRUCCIONES = "instrucciones";
+
+    /**
+     * Nombre de la pantalla de ingreso de nombre.
+     */
+    public static final String NOMBRE = "nombre";
+
+    /**
+     * Nombre de la pantalla de juego.
+     */
+    public static final String JUEGO = "juego";
+
+    /**
+     * Nombre de la pantalla de game over.
+     */
+    public static final String GAME_OVER = "gameover";
+
+    /**
+     * Atributo cards (uso interno de la clase).
+     */
+    private final CardLayout cards = new CardLayout();
+
+    /**
+     * Atributo contenedor (uso interno de la clase).
+     */
+    private final JPanel contenedor = new JPanel(cards);
+
+    /**
+     * Crea la ventana de 800x600 centrada en la pantalla.
      */
     public VentanaPrincipal() {
         setTitle("Luciérnaga Nocturna");
-        setSize(900, 650);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setLocationRelativeTo(null);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
         setResizable(false);
-
-        administradorTarjetas = new CardLayout();
-        contenedorPrincipal = new JPanel(administradorTarjetas);
-
-        inicializarPantallas();
-
-        add(contenedorPrincipal);
-
-        mostrarBienvenida();
+        contenedor.setPreferredSize(new java.awt.Dimension(800, 600));
+        add(contenedor);
+        pack();
+        setLocationRelativeTo(null);
     }
 
     /**
-     * Inicializa las tarjetas que contendrán las pantallas.
-     */
-    private void inicializarPantallas() {
-        contenedorPrincipal.add(
-                crearPantallaTemporal("Pantalla de bienvenida"),
-                BIENVENIDA
-        );
-
-        contenedorPrincipal.add(
-                crearPantallaTemporal("Pantalla de instrucciones"),
-                INSTRUCCIONES
-        );
-
-        contenedorPrincipal.add(
-                crearPantallaTemporal("Pantalla de ingreso de nombre"),
-                NOMBRE
-        );
-
-        contenedorPrincipal.add(
-                crearPantallaTemporal("Pantalla del juego"),
-                JUEGO
-        );
-
-        contenedorPrincipal.add(
-                crearPantallaTemporal("Pantalla Game Over"),
-                GAME_OVER
-        );
-    }
-
-    /**
-     * Crea una pantalla provisional mientras se desarrollan
-     * los paneles definitivos.
+     * Registra una pantalla.
      *
-     * @param mensaje texto que identifica la pantalla
-     * @return panel provisional
+     * @param panel la pantalla
+     * @param nombre identificador con el que se mostrará después
      */
-    private JPanel crearPantallaTemporal(String mensaje) {
-        JPanel panel = new JPanel();
-        panel.setBackground(new Color(15, 25, 35));
-
-        JLabel etiqueta = new JLabel(mensaje);
-        etiqueta.setForeground(Color.WHITE);
-        etiqueta.setFont(new Font("Arial", Font.BOLD, 24));
-
-        panel.add(etiqueta);
-
-        return panel;
+    public void agregarPantalla(JPanel panel, String nombre) {
+        contenedor.add(panel, nombre);
     }
 
     /**
-     * Muestra la pantalla de bienvenida.
+     * Muestra una pantalla ya registrada.
+     *
+     * @param nombre identificador con el que se mostrará
      */
-    public void mostrarBienvenida() {
-        administradorTarjetas.show(contenedorPrincipal, BIENVENIDA);
-    }
-
-    /**
-     * Muestra la pantalla de instrucciones.
-     */
-    public void mostrarInstrucciones() {
-        administradorTarjetas.show(contenedorPrincipal, INSTRUCCIONES);
-    }
-
-    /**
-     * Muestra la pantalla de ingreso del nombre.
-     */
-    public void mostrarNombre() {
-        administradorTarjetas.show(contenedorPrincipal, NOMBRE);
-    }
-
-    /**
-     * Muestra la pantalla principal del videojuego.
-     */
-    public void mostrarJuego() {
-        administradorTarjetas.show(contenedorPrincipal, JUEGO);
-    }
-
-    /**
-     * Muestra la pantalla de Game Over.
-     */
-    public void mostrarGameOver() {
-        administradorTarjetas.show(contenedorPrincipal, GAME_OVER);
+    public void mostrarPantalla(String nombre) {
+        cards.show(contenedor, nombre);
     }
 }

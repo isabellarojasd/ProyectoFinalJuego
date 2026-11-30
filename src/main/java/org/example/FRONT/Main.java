@@ -1,6 +1,8 @@
 
 package org.example.FRONT;
 
+import org.example.CONTROLLER.ControladorNavegacion;
+
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
@@ -28,8 +30,9 @@ public class Main {
         }
 
         SwingUtilities.invokeLater(() -> {
-            VentanaPrincipal ventana = new VentanaPrincipal();
-            ventana.setVisible(true);
+            new ControladorNavegacion(
+                    "Equipo de desarrollo"
+            );
         });
     }
 }
