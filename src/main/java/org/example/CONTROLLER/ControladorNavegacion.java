@@ -1,6 +1,10 @@
 
 package org.example.CONTROLLER;
-
+import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.util.HashSet;
+import java.util.Set;
 import org.example.ARCHIVOS.GestorRanking;
 import org.example.BACK.Jugador;
 import org.example.BACK.Partida;
@@ -23,6 +27,7 @@ public class ControladorNavegacion {
     private final VentanaNombre nombre;
     private final PanelJuego panelJuego;
     private final VentanaGameOver gameOver;
+    private final Set<Integer> teclasPresionadas = new HashSet<>();
 
     private final GestorRanking gestorRanking;
     private final ControladorSonido sonido;
@@ -118,6 +123,7 @@ public class ControladorNavegacion {
      * Crea e inicia una nueva partida.
      */
     private void comenzarPartida() {
+        teclasPresionadas.clear();
 
         String nombreJugador = nombre.getNombre();
 
@@ -198,6 +204,7 @@ public class ControladorNavegacion {
      * Regresa al inicio y prepara la interfaz para otra partida.
      */
     private void volverAlInicio() {
+        teclasPresionadas.clear();
 
         if (controladorJuego != null
                 && !controladorJuego.haTerminado()) {
@@ -220,63 +227,101 @@ public class ControladorNavegacion {
     /**
      * Configura las teclas de movimiento mediante Key Bindings.
      */
+
     private void configurarTeclado() {
 
         InputMap input = panelJuego.getInputMap(
-                JComponent.WHEN_IN_FOCUSED_WINDOW);
+                JComponent.WHEN_IN_FOCUSED_WINDOW
+        );
 
         ActionMap actions = panelJuego.getActionMap();
 
-        registrarTecla(input, actions, "UP",
-                "arriba", 0, -1);
+        registrarTecla(input, actions, KeyEvent.VK_UP, "arriba", 0, -1);
+        registrarTecla(input, actions, KeyEvent.VK_DOWN, "abajo", 0, 1);
+        registrarTecla(input, actions, KeyEvent.VK_LEFT, "izquierda", -1, 0);
+        registrarTecla(input, actions, KeyEvent.VK_RIGHT, "derecha", 1, 0);
 
-        registrarTecla(input, actions, "DOWN",
-                "abajo", 0, 1);
-
-        registrarTecla(input, actions, "LEFT",
-                "izquierda", -1, 0);
-
-        registrarTecla(input, actions, "RIGHT",
-                "derecha", 1, 0);
-    }
-
-    /**
-     * Registra una tecla de movimiento.
-     */
-    private void registrarTecla(
-            InputMap input,
-            ActionMap actions,
-            String tecla,
-            String nombreAccion,
-            int dx,
-            int dy) {
-
-        input.put(
-                KeyStroke.getKeyStroke("pressed " + tecla),
-                nombreAccion
-        );
-
-        input.put(
-                KeyStroke.getKeyStroke("released " + tecla),
-                nombreAccion + "Soltar"
-        );
-
-        actions.put(nombreAccion, new AbstractAction() {
+        // Evita que queden teclas activas si el usuario cambia de ventana.
+        ventana.addWindowFocusListener(new WindowAdapter() {
             @Override
-            public void actionPerformed(ActionEvent e) {
-                if (controladorJuego != null) {
-                    controladorJuego.moverLuciernaga(dx, dy);
-                }
-            }
-        });
+            public void windowLostFocus(WindowEvent e) {
+                teclasPresionadas.clear();
 
-        actions.put(nombreAccion + "Soltar", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
                 if (controladorJuego != null) {
                     controladorJuego.detenerMovimiento();
                 }
             }
         });
     }
+
+    private void registrarTecla(
+            InputMap input,
+            ActionMap actions,
+            int codigoTecla,
+            String nombreAccion,
+            int dx,
+            int dy) {
+
+        String accionPresionar = nombreAccion + "Presionar";
+        String accionSoltar = nombreAccion + "Soltar";
+
+        input.put(
+                KeyStroke.getKeyStroke(codigoTecla, 0, false),
+                accionPresionar
+        );
+
+        input.put(
+                KeyStroke.getKeyStroke(codigoTecla, 0, true),
+                accionSoltar
+        );
+
+        actions.put(accionPresionar, new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                teclasPresionadas.add(codigoTecla);
+                actualizarMovimiento();
+            }
+        });
+
+        actions.put(accionSoltar, new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                teclasPresionadas.remove(codigoTecla);
+                actualizarMovimiento();
+            }
+        });
+    }
+
+    private void actualizarMovimiento() {
+
+        if (controladorJuego == null) {
+            return;
+        }
+
+        int dx = 0;
+        int dy = 0;
+
+        if (teclasPresionadas.contains(KeyEvent.VK_LEFT)) {
+            dx--;
+        }
+
+        if (teclasPresionadas.contains(KeyEvent.VK_RIGHT)) {
+            dx++;
+        }
+
+        if (teclasPresionadas.contains(KeyEvent.VK_UP)) {
+            dy--;
+        }
+
+        if (teclasPresionadas.contains(KeyEvent.VK_DOWN)) {
+            dy++;
+        }
+
+        if (dx == 0 && dy == 0) {
+            controladorJuego.detenerMovimiento();
+        } else {
+            controladorJuego.moverLuciernaga(dx, dy);
+        }
+    }
+
 }

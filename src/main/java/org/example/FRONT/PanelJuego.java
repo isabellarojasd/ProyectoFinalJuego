@@ -1,5 +1,7 @@
 package org.example.FRONT;
 
+import java.awt.Point;
+import java.awt.RadialGradientPaint;
 import javax.swing.JPanel;
 import java.awt.Color;
 import java.awt.Font;
@@ -17,6 +19,13 @@ import java.util.List;
  * lista de elementos y los datos del marcador, y luego llama a {@code repaint()}
  */
 public class PanelJuego extends JPanel {
+
+    /*
+     * Atributo RADIO_VISION (uso interno de la clase).
+     * Define el radio de visibilidad de la luciérnaga cuando no está
+     * activo el modo dorado.
+     */
+    private static final float RADIO_VISION = 165f;
 
     /**
      * Atributo MS_POR_CUADRO (uso interno de la clase)
@@ -138,16 +147,88 @@ public class PanelJuego extends JPanel {
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
+
         Graphics2D g2 = (Graphics2D) g;
-        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        g2.setRenderingHint(
+                RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_BILINEAR
+        );
+
+        g2.setRenderingHint(
+                RenderingHints.KEY_TEXT_ANTIALIASING,
+                RenderingHints.VALUE_TEXT_ANTIALIAS_ON
+        );
 
         g2.drawImage(fondo, 0, 0, getWidth(), getHeight(), null);
 
         for (ElementoVisual e : elementos) {
-            g2.drawImage(spriteDe(e), e.getX(), e.getY(), e.getAncho(), e.getAlto(), null);
+            g2.drawImage(
+                    spriteDe(e),
+                    e.getX(),
+                    e.getY(),
+                    e.getAncho(),
+                    e.getAlto(),
+                    null
+            );
         }
+
+        dibujarNiebla(g2);
         dibujarMarcador(g2);
+    }
+    private void dibujarNiebla(Graphics2D g2) {
+
+        // Durante el poder dorado se revela todo el escenario.
+        if (dorada) {
+            return;
+        }
+
+        ElementoVisual luciernagaActual = null;
+
+        for (ElementoVisual elemento : elementos) {
+            if (elemento.getTipo() == TipoElemento.LUCIERNAGA) {
+                luciernagaActual = elemento;
+                break;
+            }
+        }
+
+        if (luciernagaActual == null) {
+            return;
+        }
+
+        float centroX = luciernagaActual.getX()
+                + luciernagaActual.getAncho() / 2f;
+
+        float centroY = luciernagaActual.getY()
+                + luciernagaActual.getAlto() / 2f;
+
+        Graphics2D niebla = (Graphics2D) g2.create();
+
+        float[] distancias = {0f, 0.70f, 1f};
+
+        Color[] colores = {
+                new Color(5, 8, 22, 0),
+                new Color(5, 8, 22, 65),
+                new Color(5, 8, 22, 245)
+        };
+
+        RadialGradientPaint luz = new RadialGradientPaint(
+                new Point.Float(centroX, centroY),
+                RADIO_VISION,
+                distancias,
+                colores
+        );
+
+        niebla.setPaint(luz);
+
+        niebla.fillRect(
+                0,
+                0,
+                getWidth(),
+                getHeight()
+        );
+
+        niebla.dispose();
     }
 
     private BufferedImage spriteDe(ElementoVisual e) {
