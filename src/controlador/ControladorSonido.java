@@ -12,19 +12,34 @@ import java.util.Map;
  */
 public class ControladorSonido {
 
-    /** Sonido de la pantalla de bienvenida. */
+    /**
+     * Sonido de la pantalla de bienvenida.
+     */
+
     public static final String INICIO = "inicio";
-    /** Música durante la partida (se repite en bucle). */
+    /**
+     * Música durante la partida (se repite en bucle).
+     */
+
     public static final String JUEGO = "juego";
-    /** Efecto cuando un murciélago te toca. */
+    /**
+     * Efecto cuando un murciélago te toca.
+     */
     public static final String COLISION = "colision";
-    /** Sonido al perder. */
+
+    /**
+     * Sonido al perder.
+     */
     public static final String GAME_OVER = "gameover";
 
-    /** Atributo clips (uso interno de la clase). */
+    /**
+     * Atributo clips (uso interno de la clase).
+     */
     private final Map<String, Clip> clips = new HashMap<>();
 
-    /** Carga los cuatro sonidos. Si alguno falla, el juego sigue sin ese sonido. */
+    /**
+     * Carga los cuatro sonidos. Si alguno falla, el juego sigue sin ese sonido.
+     */
     public ControladorSonido() {
         cargar(INICIO);
         cargar(JUEGO);
