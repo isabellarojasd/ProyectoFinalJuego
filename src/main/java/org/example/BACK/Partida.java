@@ -13,8 +13,11 @@ import java.util.Random;
  * la estela del DASH, las recompensas, las colisiones, el tiempo
  * y la dificultad progresiva.
  *
+ * También controla la generación progresiva y reaparición de
+ * murciélagos durante el desarrollo de la partida.
+ *
  * @author Equipo Luciérnaga Nocturna
- * @version 2.0
+ * @version 2.2
  */
 public class Partida {
 
@@ -22,11 +25,18 @@ public class Partida {
     private static final int ANCHO_PANTALLA = 800;
     private static final int ALTO_PANTALLA = 600;
 
-    /** Configuración de enemigos. */
+    /** Configuración inicial y progresiva de enemigos. */
     private static final int CANTIDAD_MURCIELAGOS = 4;
+    private static final int MAXIMO_MURCIELAGOS = 12;
     private static final int VELOCIDAD_INICIAL = 3;
     private static final int INCREMENTO_DIFICULTAD = 1;
     private static final int VELOCIDAD_MAXIMA = 12;
+
+    /** Intervalo para generar o reemplazar un murciélago. */
+    private static final long INTERVALO_REAPARICION_MURCIELAGO = 8000;
+
+    /** Tiempo necesario para aumentar la población objetivo. */
+    private static final long INTERVALO_AUMENTO_POBLACION = 30;
 
     /** Intervalos de aparición de recompensas. */
     private static final long TIEMPO_POLEN = 2500;
@@ -51,6 +61,9 @@ public class Partida {
 
     /** Indica si el DASH estaba activo en la actualización anterior. */
     private boolean dashActivoAnterior;
+
+    /** Control del momento de generación de enemigos. */
+    private long proximaAparicionMurcielago;
 
     /** Recompensas del escenario. */
     private Polen polen;
@@ -109,34 +122,32 @@ public class Partida {
         this.proximaAparicionRocio = 0;
         this.proximaAparicionFlor = 0;
 
+        this.proximaAparicionMurcielago = 0;
+
         inicializarElementos();
     }
 
     /**
      * Inicializa los elementos de una partida nueva.
      *
-     * Crea la luciérnaga, los cuatro murciélagos, los arbustos,
-     * la estela del DASH y las recompensas.
+     * Crea la luciérnaga, los cuatro murciélagos iniciales,
+     * los arbustos, la estela del DASH y las recompensas.
      */
     private void inicializarElementos() {
 
-        // Crear luciérnaga en el centro del escenario.
         luciernaga = new Luciernaga(
                 ANCHO_PANTALLA / 2,
                 ALTO_PANTALLA / 2
         );
 
-        // Inicializar la estela del DASH.
         estelaDash = new EstelaDash();
         dashActivoAnterior = false;
 
-        // Crear los escondites.
-        inicializarArbustos();
+        proximaAparicionMurcielago = 0;
 
-        // Crear los enemigos.
+        inicializarArbustos();
         inicializarMurcielagos();
 
-        // Crear recompensas.
         polen = new Polen(
                 random.nextInt(ANCHO_PANTALLA - 20),
                 random.nextInt(ALTO_PANTALLA - 20)
@@ -183,8 +194,8 @@ public class Partida {
         // Crear dos murciélagos patrulleros.
         for (int i = 0; i < 2; i++) {
 
-            int x = random.nextInt(ANCHO_PANTALLA);
-            int y = random.nextInt(ALTO_PANTALLA);
+            int x = random.nextInt(ANCHO_PANTALLA - 45);
+            int y = random.nextInt(ALTO_PANTALLA - 35);
 
             int velocidad = VELOCIDAD_INICIAL + random.nextInt(2);
 
@@ -201,8 +212,8 @@ public class Partida {
         // Crear un murciélago perseguidor.
         murcielagos.add(
                 new Murcielago(
-                        random.nextInt(ANCHO_PANTALLA),
-                        random.nextInt(ALTO_PANTALLA),
+                        random.nextInt(ANCHO_PANTALLA - 45),
+                        random.nextInt(ALTO_PANTALLA - 35),
                         VELOCIDAD_INICIAL,
                         TipoMurcielago.PERSEGUIDOR
                 )
@@ -237,6 +248,9 @@ public class Partida {
 
         tiempoInicio = System.currentTimeMillis();
 
+        proximaAparicionMurcielago =
+                tiempoInicio + INTERVALO_REAPARICION_MURCIELAGO;
+
         actualizarTiempoJugador();
     }
 
@@ -257,13 +271,22 @@ public class Partida {
 
     /**
      * Reanuda una partida pausada.
+     *
+     * Ajusta el siguiente momento de aparición de enemigos
+     * para que el tiempo de pausa no afecte su generación.
      */
     public void reanudar() {
 
         if (estado == EstadoJuego.PAUSADO) {
 
-            tiempoPausadoAcumulado +=
+            long duracionPausa =
                     System.currentTimeMillis() - tiempoPausa;
+
+            tiempoPausadoAcumulado += duracionPausa;
+
+            if (proximaAparicionMurcielago > 0) {
+                proximaAparicionMurcielago += duracionPausa;
+            }
 
             estado = EstadoJuego.JUGANDO;
         }
@@ -300,6 +323,9 @@ public class Partida {
 
         // Actualizar dificultad.
         actualizarDificultad();
+
+        // Actualizar generación de enemigos.
+        actualizarGeneracionMurcielagos();
 
         // Comprobar si la partida terminó.
         if (!jugador.estaVivo()) {
@@ -535,6 +561,258 @@ public class Partida {
     }
 
     /**
+     * Controla la generación progresiva y reaparición de murciélagos.
+     *
+     * La cantidad objetivo aumenta en uno cada treinta segundos,
+     * hasta alcanzar doce enemigos activos.
+     *
+     * Si hay menos enemigos activos que el máximo correspondiente
+     * al tiempo de partida, se genera uno nuevo cada ocho segundos.
+     */
+    private void actualizarGeneracionMurcielagos() {
+
+        long tiempoActual = System.currentTimeMillis();
+
+        if (tiempoActual < proximaAparicionMurcielago) {
+            return;
+        }
+
+        int cantidadObjetivo = obtenerCantidadObjetivoMurcielagos();
+        int cantidadActiva = contarMurcielagosActivos();
+
+        if (cantidadActiva < cantidadObjetivo
+                && cantidadActiva < MAXIMO_MURCIELAGOS) {
+
+            eliminarMurcielagosInactivos();
+
+            crearNuevoMurcielago();
+        }
+
+        proximaAparicionMurcielago =
+                tiempoActual + INTERVALO_REAPARICION_MURCIELAGO;
+    }
+
+    /**
+     * Calcula la cantidad máxima de murciélagos permitida
+     * según el tiempo de juego.
+     *
+     * Comienza con cuatro enemigos y aumenta uno cada treinta
+     * segundos, con un máximo de doce.
+     *
+     * @return Cantidad objetivo de enemigos activos.
+     */
+    private int obtenerCantidadObjetivoMurcielagos() {
+
+        long tiempoJugado = getTiempoJugado();
+
+        int incrementos = (int) (
+                tiempoJugado / INTERVALO_AUMENTO_POBLACION
+        );
+
+        return Math.min(
+                CANTIDAD_MURCIELAGOS + incrementos,
+                MAXIMO_MURCIELAGOS
+        );
+    }
+
+    /**
+     * Cuenta los murciélagos que siguen activos.
+     *
+     * Los enemigos ocultos en arbustos también cuentan como activos,
+     * aunque todavía no sean visibles en pantalla.
+     *
+     * @return Cantidad de murciélagos activos.
+     */
+    private int contarMurcielagosActivos() {
+
+        int cantidad = 0;
+
+        for (Murcielago murcielago : murcielagos) {
+
+            if (murcielago.isActivo()) {
+                cantidad++;
+            }
+        }
+
+        return cantidad;
+    }
+
+    /**
+     * Elimina de la lista los murciélagos que ya fueron desactivados.
+     *
+     * Esto evita conservar referencias innecesarias durante
+     * partidas de larga duración.
+     */
+    private void eliminarMurcielagosInactivos() {
+
+        murcielagos.removeIf(
+                murcielago -> !murcielago.isActivo()
+        );
+    }
+
+    /**
+     * Crea un nuevo murciélago de acuerdo con la dificultad actual.
+     *
+     * La selección del comportamiento se realiza mediante
+     * probabilidades dinámicas. Los enemigos especiales aumentan
+     * su frecuencia conforme avanza la partida.
+     *
+     * @return No retorna ningún valor.
+     */
+    private void crearNuevoMurcielago() {
+
+        TipoMurcielago tipo = seleccionarTipoMurcielago();
+
+        int velocidad = Math.min(
+                VELOCIDAD_INICIAL + nivelDificultad,
+                VELOCIDAD_MAXIMA
+        );
+
+        Murcielago nuevo;
+
+        if (tipo == TipoMurcielago.EMBOSCADA) {
+
+            Arbusto escondite = obtenerArbustoDisponible();
+
+            if (escondite != null) {
+
+                nuevo = new Murcielago(
+                        0,
+                        0,
+                        velocidad,
+                        TipoMurcielago.EMBOSCADA
+                );
+
+                nuevo.configurarArbusto(escondite);
+
+            } else {
+
+                nuevo = crearMurcielagoEnPantalla(
+                        TipoMurcielago.PATRULLERO,
+                        velocidad
+                );
+            }
+
+        } else {
+
+            nuevo = crearMurcielagoEnPantalla(
+                    tipo,
+                    velocidad
+            );
+        }
+
+        murcielagos.add(nuevo);
+    }
+
+    /**
+     * Selecciona aleatoriamente el tipo de murciélago
+     * según el nivel actual de dificultad.
+     *
+     * A medida que aumenta la dificultad, incrementa
+     * la probabilidad de aparición de enemigos especiales.
+     *
+     * Distribución:
+     * Nivel 0: 60 % patrullero, 25 % perseguidor, 15 % emboscada.
+     * Nivel 1: 50 % patrullero, 30 % perseguidor, 20 % emboscada.
+     * Nivel 2: 40 % patrullero, 35 % perseguidor, 25 % emboscada.
+     * Nivel 3+: 30 % patrullero, 40 % perseguidor, 30 % emboscada.
+     *
+     * @return Tipo de murciélago seleccionado.
+     */
+    private TipoMurcielago seleccionarTipoMurcielago() {
+
+        int probabilidad = random.nextInt(100);
+
+        if (nivelDificultad == 0) {
+
+            if (probabilidad < 60) {
+                return TipoMurcielago.PATRULLERO;
+            }
+
+            if (probabilidad < 85) {
+                return TipoMurcielago.PERSEGUIDOR;
+            }
+
+            return TipoMurcielago.EMBOSCADA;
+        }
+
+        if (nivelDificultad == 1) {
+
+            if (probabilidad < 50) {
+                return TipoMurcielago.PATRULLERO;
+            }
+
+            if (probabilidad < 80) {
+                return TipoMurcielago.PERSEGUIDOR;
+            }
+
+            return TipoMurcielago.EMBOSCADA;
+        }
+
+        if (nivelDificultad == 2) {
+
+            if (probabilidad < 40) {
+                return TipoMurcielago.PATRULLERO;
+            }
+
+            if (probabilidad < 75) {
+                return TipoMurcielago.PERSEGUIDOR;
+            }
+
+            return TipoMurcielago.EMBOSCADA;
+        }
+
+        if (probabilidad < 30) {
+            return TipoMurcielago.PATRULLERO;
+        }
+
+        if (probabilidad < 70) {
+            return TipoMurcielago.PERSEGUIDOR;
+        }
+
+        return TipoMurcielago.EMBOSCADA;
+    }
+
+    /**
+     * Crea un murciélago visible dentro de los límites del escenario.
+     *
+     * @param tipo Comportamiento que tendrá el enemigo.
+     * @param velocidad Velocidad inicial del enemigo.
+     * @return Nuevo murciélago creado.
+     */
+    private Murcielago crearMurcielagoEnPantalla(
+            TipoMurcielago tipo,
+            int velocidad) {
+
+        int x = random.nextInt(ANCHO_PANTALLA - 45);
+        int y = random.nextInt(ALTO_PANTALLA - 35);
+
+        return new Murcielago(
+                x,
+                y,
+                velocidad,
+                tipo
+        );
+    }
+
+    /**
+     * Busca un arbusto que no tenga ningún murciélago escondido.
+     *
+     * @return Arbusto disponible o null si todos están ocupados.
+     */
+    private Arbusto obtenerArbustoDisponible() {
+
+        for (Arbusto arbusto : arbustos) {
+
+            if (!arbusto.estaOcupado()) {
+                return arbusto;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Aumenta progresivamente la velocidad de los enemigos
      * cada treinta segundos de juego.
      *
@@ -550,6 +828,10 @@ public class Partida {
             nivelDificultad++;
 
             for (Murcielago murcielago : murcielagos) {
+
+                if (!murcielago.isActivo()) {
+                    continue;
+                }
 
                 if (murcielago.getVelocidad() < VELOCIDAD_MAXIMA) {
 
@@ -627,6 +909,8 @@ public class Partida {
         proximaAparicionPolen = 0;
         proximaAparicionRocio = 0;
         proximaAparicionFlor = 0;
+
+        proximaAparicionMurcielago = 0;
 
         inicializarElementos();
     }
