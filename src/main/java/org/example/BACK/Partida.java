@@ -16,14 +16,24 @@ import java.util.Random;
  * También controla la generación progresiva y reaparición de
  * murciélagos durante el desarrollo de la partida.
  *
+ * Los murciélagos de emboscada regresan a un arbusto cuando
+ * la luciérnaga sale de su radio de detección.
+ *
+ * Si no existe ningún arbusto disponible, se crea uno nuevo
+ * en la posición actual del murciélago.
+ *
  * @author Equipo Luciérnaga Nocturna
- * @version 2.2
+ * @version 2.3
  */
 public class Partida {
 
     /** Dimensiones del escenario. */
     private static final int ANCHO_PANTALLA = 800;
     private static final int ALTO_PANTALLA = 600;
+
+    /** Dimensiones de los arbustos. */
+    private static final int ANCHO_ARBUSTO = 75;
+    private static final int ALTO_ARBUSTO = 55;
 
     /** Configuración inicial y progresiva de enemigos. */
     private static final int CANTIDAD_MURCIELAGOS = 4;
@@ -167,16 +177,15 @@ public class Partida {
     /**
      * Crea los arbustos que funcionan como escondites.
      *
-     * Los arbustos se mantienen en el BACK. Su representación visual
-     * se integrará posteriormente desde el controlador y el FRONT.
+     * @return No retorna ningún valor.
      */
     private void inicializarArbustos() {
 
         arbustos = new ArrayList<>();
 
-        arbustos.add(new Arbusto(80, 100, 75, 55));
-        arbustos.add(new Arbusto(620, 100, 75, 55));
-        arbustos.add(new Arbusto(350, 470, 75, 55));
+        arbustos.add(new Arbusto(80, 100, ANCHO_ARBUSTO, ALTO_ARBUSTO));
+        arbustos.add(new Arbusto(620, 100, ANCHO_ARBUSTO, ALTO_ARBUSTO));
+        arbustos.add(new Arbusto(350, 470, ANCHO_ARBUSTO, ALTO_ARBUSTO));
     }
 
     /**
@@ -374,9 +383,11 @@ public class Partida {
     /**
      * Actualiza el movimiento de los murciélagos.
      *
-     * Este método es utilizado por el hilo de enemigos.
-     * Cada murciélago recibe la posición actual de la luciérnaga
-     * para ejecutar su comportamiento correspondiente.
+     * Los murciélagos de emboscada regresan a un escondite
+     * cuando la luciérnaga supera su radio de detección.
+     *
+     * Si no existe un arbusto libre, se crea uno nuevo
+     * en la posición actual del emboscador.
      */
     public synchronized void actualizarMurcielagos() {
 
@@ -391,10 +402,66 @@ public class Partida {
                     ALTO_PANTALLA,
                     luciernaga
             );
+
+            // Comprobar si el emboscador salió de su radio.
+            if (murcielago.estaFueraDelRadio(luciernaga)) {
+
+                boolean regresoIniciado =
+                        murcielago.regresarAlArbustoMasCercano(arbustos);
+
+                // Si no existe un arbusto disponible,
+                // crear uno nuevo en la posición del murciélago.
+                if (!regresoIniciado) {
+
+                    Arbusto nuevoArbusto =
+                            crearArbustoEnPosicion(murcielago);
+
+                    arbustos.add(nuevoArbusto);
+
+                    murcielago.regresarAlArbustoMasCercano(
+                            arbustos
+                    );
+                }
+            }
         }
 
         // Comprobar si algún enemigo toca la estela.
         verificarColisionesEstela();
+    }
+
+    /**
+     * Crea un arbusto centrado en la posición actual de un murciélago.
+     *
+     * Las coordenadas se limitan al escenario para evitar
+     * que el nuevo escondite quede fuera de la pantalla.
+     *
+     * @param murcielago Murciélago que necesita un escondite.
+     * @return Nuevo arbusto disponible.
+     */
+    private Arbusto crearArbustoEnPosicion(Murcielago murcielago) {
+
+        int x = murcielago.getX()
+                - (ANCHO_ARBUSTO - murcielago.getAncho()) / 2;
+
+        int y = murcielago.getY()
+                - (ALTO_ARBUSTO - murcielago.getAlto()) / 2;
+
+        x = Math.max(
+                0,
+                Math.min(x, ANCHO_PANTALLA - ANCHO_ARBUSTO)
+        );
+
+        y = Math.max(
+                0,
+                Math.min(y, ALTO_PANTALLA - ALTO_ARBUSTO)
+        );
+
+        return new Arbusto(
+                x,
+                y,
+                ANCHO_ARBUSTO,
+                ALTO_ARBUSTO
+        );
     }
 
     /**
@@ -470,6 +537,9 @@ public class Partida {
      *
      * Conserva las recompensas, el sistema de vidas y la
      * invulnerabilidad después de recibir daño.
+     *
+     * Cuando un murciélago de tipo EMBOSCADA consigue quitarle
+     * una vida a la luciérnaga, inicia su regreso al escondite.
      */
     public synchronized void verificarColisiones() {
 
@@ -532,20 +602,50 @@ public class Partida {
             }
         }
 
-        // Colisión con los murciélagos.
+        // Colisiones con los murciélagos.
         if (!luciernaga.estaEnModoDorado()
                 && tiempoActual - ultimoDano >= TIEMPO_INVULNERABILIDAD) {
 
             for (Murcielago murcielago : murcielagos) {
 
-                if (murcielago.isActivo()
-                        && murcielago.estaVisible()
-                        && limitesLuciernaga.intersects(
+                if (!murcielago.isActivo()
+                        || !murcielago.estaVisible()
+                        || murcielago.estaRegresandoAlArbusto()) {
+                    continue;
+                }
+
+                if (limitesLuciernaga.intersects(
                         murcielago.getLimites())) {
 
+                    // Confirmar la pérdida de una vida.
                     jugador.perderVida();
 
                     ultimoDano = tiempoActual;
+
+                    // Si fue una emboscada la que golpeó,
+                    // comienza su regreso al arbusto disponible.
+                    if (murcielago.getTipo()
+                            == TipoMurcielago.EMBOSCADA) {
+
+                        boolean regresoIniciado =
+                                murcielago.regresarAlArbustoMasCercano(
+                                        arbustos
+                                );
+
+                        // Si todos los arbustos están ocupados,
+                        // generar uno nuevo para el emboscador.
+                        if (!regresoIniciado) {
+
+                            Arbusto nuevoArbusto =
+                                    crearArbustoEnPosicion(murcielago);
+
+                            arbustos.add(nuevoArbusto);
+
+                            murcielago.regresarAlArbustoMasCercano(
+                                    arbustos
+                            );
+                        }
+                    }
 
                     // Reubicar al personaje para evitar
                     // colisiones repetidas en el mismo lugar.
@@ -654,10 +754,7 @@ public class Partida {
      * Crea un nuevo murciélago de acuerdo con la dificultad actual.
      *
      * La selección del comportamiento se realiza mediante
-     * probabilidades dinámicas. Los enemigos especiales aumentan
-     * su frecuencia conforme avanza la partida.
-     *
-     * @return No retorna ningún valor.
+     * probabilidades dinámicas.
      */
     private void crearNuevoMurcielago() {
 
@@ -707,9 +804,6 @@ public class Partida {
     /**
      * Selecciona aleatoriamente el tipo de murciélago
      * según el nivel actual de dificultad.
-     *
-     * A medida que aumenta la dificultad, incrementa
-     * la probabilidad de aparición de enemigos especiales.
      *
      * Distribución:
      * Nivel 0: 60 % patrullero, 25 % perseguidor, 15 % emboscada.
@@ -804,7 +898,7 @@ public class Partida {
 
         for (Arbusto arbusto : arbustos) {
 
-            if (!arbusto.estaOcupado()) {
+            if (arbusto.isActivo() && !arbusto.estaOcupado()) {
                 return arbusto;
             }
         }

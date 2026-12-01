@@ -1,26 +1,33 @@
 
 package org.example.BACK;
 
+import java.util.List;
 import java.util.Random;
 
 /**
  * Representa un enemigo del videojuego Luciérnaga Nocturna.
  *
- * Los murciélagos pueden presentar tres comportamientos:
+ * La clase administra el movimiento, la detección, la persecución,
+ * la activación de emboscadas y el regreso a los escondites.
  *
- * PATRULLERO: se desplaza horizontalmente y reaparece al salir
- * de los límites del escenario.
+ * Existen tres tipos de murciélagos:
  *
- * PERSEGUIDOR: detecta a la luciérnaga dentro de un radio determinado
- * y se desplaza hacia su posición.
+ * PATRULLERO:
+ * Se desplaza horizontalmente y reaparece al salir de los límites
+ * del escenario.
  *
- * EMBOSCADA: permanece oculto en un arbusto hasta que la luciérnaga
- * se aproxima lo suficiente para activar su ataque.
+ * PERSEGUIDOR:
+ * Detecta a la luciérnaga dentro de un radio determinado y la persigue
+ * mientras permanezca dentro de dicho radio.
  *
- * Hereda las propiedades generales de ObjetoJuego.
+ * EMBOSCADA:
+ * Permanece oculto en un arbusto hasta detectar a la luciérnaga.
+ * Una vez activado, la persigue hasta que la luciérnaga sale del
+ * radio de detección. En ese momento regresa al arbusto disponible
+ * más cercano o a uno nuevo creado por la partida.
  *
- * @author Equipo Luciernaga Nocturna
- * @version 2.0
+ * @author Equipo Luciérnaga Nocturna
+ * @version 3.3
  */
 public class Murcielago extends ObjetoJuego {
 
@@ -39,11 +46,17 @@ public class Murcielago extends ObjetoJuego {
     /** Indica si el murciélago está visible en el escenario. */
     private boolean visible;
 
-    /** Indica si el murciélago de emboscada ya fue activado. */
+    /** Indica si la emboscada ya fue activada. */
     private boolean emboscadaActivada;
 
-    /** Arbusto donde permanece escondido el murciélago. */
+    /** Arbusto donde permanece oculto el murciélago. */
     private Arbusto arbusto;
+
+    /** Arbusto al que se dirige cuando debe ocultarse. */
+    private Arbusto arbustoDestino;
+
+    /** Indica si está regresando a un arbusto. */
+    private boolean regresandoAlArbusto;
 
     /** Control del fotograma de animación. */
     private int frameAnimacion;
@@ -60,14 +73,13 @@ public class Murcielago extends ObjetoJuego {
     /** Tiempo entre cambios de fotograma, en milisegundos. */
     private static final long INTERVALO_ANIMACION = 150;
 
-    /** Radio de detección predeterminado. */
+    /** Radio de detección predeterminado, en píxeles. */
     private static final double RADIO_DETECCION_PREDETERMINADO = 220.0;
 
     /**
      * Construye un murciélago patrullero.
      *
-     * Mantiene la compatibilidad con el constructor original utilizado
-     * por las versiones anteriores de Partida.
+     * Mantiene la compatibilidad con el constructor original.
      *
      * @param x Posición horizontal inicial.
      * @param y Posición vertical inicial.
@@ -82,23 +94,34 @@ public class Murcielago extends ObjetoJuego {
      *
      * @param x Posición horizontal inicial.
      * @param y Posición vertical inicial.
-     * @param velocidad Velocidad inicial de desplazamiento.
+     * @param velocidad Velocidad inicial del enemigo.
      * @param tipo Tipo de comportamiento del murciélago.
      */
-    public Murcielago(int x, int y, int velocidad, TipoMurcielago tipo) {
+    public Murcielago(
+            int x,
+            int y,
+            int velocidad,
+            TipoMurcielago tipo) {
 
         super(x, y, 45, 35);
 
         this.velocidad = Math.max(1, velocidad);
-        this.tipo = tipo != null ? tipo : TipoMurcielago.PATRULLERO;
+
+        this.tipo = tipo != null
+                ? tipo
+                : TipoMurcielago.PATRULLERO;
 
         this.random = new Random();
         this.direccion = random.nextBoolean() ? 1 : -1;
 
         this.radioDeteccion = RADIO_DETECCION_PREDETERMINADO;
+
         this.visible = true;
         this.emboscadaActivada = false;
+
         this.arbusto = null;
+        this.arbustoDestino = null;
+        this.regresandoAlArbusto = false;
 
         this.frameAnimacion = 0;
         this.ultimoCambioFrame = System.currentTimeMillis();
@@ -108,9 +131,7 @@ public class Murcielago extends ObjetoJuego {
      * Actualiza el movimiento del murciélago utilizando las dimensiones
      * del escenario.
      *
-     * Este método conserva el comportamiento original de los patrulleros.
-     * Los perseguidores y las emboscadas necesitan recibir también
-     * la posición de la luciérnaga mediante el método correspondiente.
+     * Este método conserva el comportamiento de los patrulleros.
      *
      * @param anchoPantalla Ancho del escenario.
      * @param altoPantalla Alto del escenario.
@@ -143,11 +164,9 @@ public class Murcielago extends ObjetoJuego {
      * Actualiza el comportamiento del murciélago teniendo en cuenta
      * la posición actual de la luciérnaga.
      *
-     * Permite ejecutar los tres comportamientos de los enemigos.
-     *
      * @param anchoPantalla Ancho del escenario.
      * @param altoPantalla Alto del escenario.
-     * @param luciernaga Luciérnaga que sirve como objetivo de detección.
+     * @param luciernaga Luciérnaga que sirve como objetivo.
      */
     public void actualizar(
             int anchoPantalla,
@@ -155,6 +174,19 @@ public class Murcielago extends ObjetoJuego {
             Luciernaga luciernaga) {
 
         if (!isActivo() || luciernaga == null) {
+            return;
+        }
+
+        // Si está regresando a un escondite, continúa ese movimiento.
+        if (tipo == TipoMurcielago.EMBOSCADA
+                && regresandoAlArbusto) {
+
+            regresarAlArbusto();
+
+            if (visible) {
+                actualizarAnimacion();
+            }
+
             return;
         }
 
@@ -168,19 +200,27 @@ public class Murcielago extends ObjetoJuego {
             case PERSEGUIDOR:
 
                 if (visible) {
-                    perseguir(luciernaga);
+                    perseguirDentroDelRadio(luciernaga);
                 }
                 break;
 
             case EMBOSCADA:
 
+                // Si todavía está oculto, comprueba si puede activarse.
                 if (!emboscadaActivada) {
                     comprobarActivacionEmboscada(luciernaga);
                 }
 
-                if (emboscadaActivada && visible) {
-                    perseguir(luciernaga);
+                /*
+                 * Mientras permanezca activado y no haya comenzado
+                 * el regreso al arbusto, continúa persiguiendo.
+                 */
+                if (emboscadaActivada && visible
+                        && !regresandoAlArbusto) {
+
+                    perseguirSiempre(luciernaga);
                 }
+
                 break;
         }
 
@@ -191,6 +231,8 @@ public class Murcielago extends ObjetoJuego {
 
     /**
      * Actualiza el movimiento utilizando dimensiones predeterminadas.
+     *
+     * Se conserva por compatibilidad con ObjetoJuego.
      */
     @Override
     public void actualizar() {
@@ -198,15 +240,88 @@ public class Murcielago extends ObjetoJuego {
     }
 
     /**
-     * Persigue a la luciérnaga cuando se encuentra dentro del radio
-     * de detección establecido.
+     * Comprueba si el perseguidor está dentro del radio de detección.
      *
-     * El movimiento se realiza mediante un vector normalizado para
-     * evitar que el desplazamiento diagonal sea más rápido.
-     *
-     * @param luciernaga Objetivo que debe perseguir.
+     * @param luciernaga Luciérnaga que debe perseguir.
      */
-    private void perseguir(Luciernaga luciernaga) {
+    private void perseguirDentroDelRadio(Luciernaga luciernaga) {
+
+        double distancia = calcularDistanciaALuciernaga(luciernaga);
+
+        if (distancia <= radioDeteccion) {
+            moverHacia(luciernaga);
+        }
+    }
+
+    /**
+     * Persigue continuamente a la luciérnaga.
+     *
+     * @param luciernaga Luciérnaga que debe perseguir.
+     */
+    private void perseguirSiempre(Luciernaga luciernaga) {
+        moverHacia(luciernaga);
+    }
+
+    /**
+     * Calcula la distancia entre el centro del murciélago y el centro
+     * de la luciérnaga.
+     *
+     * @param luciernaga Luciérnaga objetivo.
+     * @return Distancia entre ambos objetos en píxeles.
+     */
+    private double calcularDistanciaALuciernaga(
+            Luciernaga luciernaga) {
+
+        double murcielagoX = getX() + getAncho() / 2.0;
+        double murcielagoY = getY() + getAlto() / 2.0;
+
+        double luciernagaX = luciernaga.getX()
+                + luciernaga.getAncho() / 2.0;
+
+        double luciernagaY = luciernaga.getY()
+                + luciernaga.getAlto() / 2.0;
+
+        return Math.hypot(
+                luciernagaX - murcielagoX,
+                luciernagaY - murcielagoY
+        );
+    }
+
+    /**
+     * Comprueba si la luciérnaga se encuentra fuera del radio
+     * de detección del murciélago de emboscada.
+     *
+     * Solo devuelve true cuando el emboscador está activo,
+     * visible, activado y todavía no está regresando al arbusto.
+     *
+     * @param luciernaga Luciérnaga que se utiliza como referencia.
+     * @return true si salió del radio; false en caso contrario.
+     */
+    public boolean estaFueraDelRadio(Luciernaga luciernaga) {
+
+        if (tipo != TipoMurcielago.EMBOSCADA
+                || !isActivo()
+                || !visible
+                || !emboscadaActivada
+                || regresandoAlArbusto
+                || luciernaga == null) {
+
+            return false;
+        }
+
+        return calcularDistanciaALuciernaga(luciernaga)
+                > radioDeteccion;
+    }
+
+    /**
+     * Desplaza al murciélago hacia la posición actual de la luciérnaga.
+     *
+     * Utiliza un vector normalizado para evitar que el movimiento
+     * diagonal sea más rápido que el movimiento horizontal o vertical.
+     *
+     * @param luciernaga Luciérnaga que debe alcanzar.
+     */
+    private void moverHacia(Luciernaga luciernaga) {
 
         double murcielagoX = getX() + getAncho() / 2.0;
         double murcielagoY = getY() + getAlto() / 2.0;
@@ -222,8 +337,7 @@ public class Murcielago extends ObjetoJuego {
 
         double distancia = Math.hypot(diferenciaX, diferenciaY);
 
-        // Si la luciérnaga está fuera del radio, deja de perseguirla.
-        if (distancia > radioDeteccion || distancia == 0) {
+        if (distancia == 0) {
             return;
         }
 
@@ -238,12 +352,16 @@ public class Murcielago extends ObjetoJuego {
                 movimientoY * velocidad
         );
 
-        // Evita que el redondeo produzca un movimiento nulo.
-        if (desplazamientoX == 0 && Math.abs(diferenciaX) > 0.5) {
+        // Evitar desplazamientos nulos por redondeo.
+        if (desplazamientoX == 0
+                && Math.abs(diferenciaX) > 0.5) {
+
             desplazamientoX = diferenciaX > 0 ? 1 : -1;
         }
 
-        if (desplazamientoY == 0 && Math.abs(diferenciaY) > 0.5) {
+        if (desplazamientoY == 0
+                && Math.abs(diferenciaY) > 0.5) {
+
             desplazamientoY = diferenciaY > 0 ? 1 : -1;
         }
 
@@ -253,29 +371,15 @@ public class Murcielago extends ObjetoJuego {
     }
 
     /**
-     * Comprueba si la luciérnaga se encuentra suficientemente cerca
-     * para activar una emboscada.
-     *
-     * Cuando se activa, el murciélago abandona su escondite y se vuelve
-     * visible en el escenario.
+     * Comprueba si la luciérnaga está dentro del radio de detección
+     * y, si es así, inicia la emboscada.
      *
      * @param luciernaga Luciérnaga que puede activar la emboscada.
      */
-    private void comprobarActivacionEmboscada(Luciernaga luciernaga) {
+    private void comprobarActivacionEmboscada(
+            Luciernaga luciernaga) {
 
-        double murcielagoX = getX() + getAncho() / 2.0;
-        double murcielagoY = getY() + getAlto() / 2.0;
-
-        double luciernagaX = luciernaga.getX()
-                + luciernaga.getAncho() / 2.0;
-
-        double luciernagaY = luciernaga.getY()
-                + luciernaga.getAlto() / 2.0;
-
-        double distancia = Math.hypot(
-                luciernagaX - murcielagoX,
-                luciernagaY - murcielagoY
-        );
+        double distancia = calcularDistanciaALuciernaga(luciernaga);
 
         if (distancia <= radioDeteccion) {
             activarEmboscada();
@@ -285,15 +389,16 @@ public class Murcielago extends ObjetoJuego {
     /**
      * Activa la emboscada y libera el murciélago de su arbusto.
      *
-     * El murciélago se vuelve visible y comienza a perseguir
-     * a la luciérnaga en las siguientes actualizaciones.
+     * @return true si la emboscada fue activada correctamente.
      */
-    public void activarEmboscada() {
+    public boolean activarEmboscada() {
 
         if (tipo != TipoMurcielago.EMBOSCADA
                 || emboscadaActivada
-                || !isActivo()) {
-            return;
+                || !isActivo()
+                || regresandoAlArbusto) {
+
+            return false;
         }
 
         emboscadaActivada = true;
@@ -303,15 +408,14 @@ public class Murcielago extends ObjetoJuego {
             arbusto.liberar();
             arbusto = null;
         }
+
+        return true;
     }
 
     /**
      * Asigna un arbusto como escondite del murciélago.
      *
-     * Este método solamente permite asignar escondites a murciélagos
-     * de tipo EMBOSCADA.
-     *
-     * @param arbusto Arbusto donde permanecerá oculto.
+     * @param arbusto Arbusto donde permanecerá escondido.
      * @return true si pudo ocultarse correctamente.
      */
     public boolean configurarArbusto(Arbusto arbusto) {
@@ -320,7 +424,9 @@ public class Murcielago extends ObjetoJuego {
                 || arbusto == null
                 || !isActivo()
                 || emboscadaActivada
+                || regresandoAlArbusto
                 || this.arbusto != null) {
+
             return false;
         }
 
@@ -335,13 +441,164 @@ public class Murcielago extends ObjetoJuego {
     }
 
     /**
+     * Inicia el regreso al arbusto desocupado más cercano.
+     *
+     * @param arbustos Lista de arbustos del escenario.
+     * @return true si encontró un arbusto y comenzó el regreso.
+     */
+    public boolean regresarAlArbustoMasCercano(
+            List<Arbusto> arbustos) {
+
+        if (tipo != TipoMurcielago.EMBOSCADA
+                || !isActivo()
+                || !visible
+                || !emboscadaActivada
+                || regresandoAlArbusto
+                || arbustos == null
+                || arbustos.isEmpty()) {
+
+            return false;
+        }
+
+        Arbusto arbustoMasCercano = null;
+        double menorDistancia = Double.MAX_VALUE;
+
+        double murcielagoX = getX() + getAncho() / 2.0;
+        double murcielagoY = getY() + getAlto() / 2.0;
+
+        for (Arbusto candidato : arbustos) {
+
+            if (candidato == null
+                    || !candidato.isActivo()
+                    || candidato.estaOcupado()) {
+
+                continue;
+            }
+
+            double arbustoX = candidato.getX()
+                    + candidato.getAncho() / 2.0;
+
+            double arbustoY = candidato.getY()
+                    + candidato.getAlto() / 2.0;
+
+            double distancia = Math.hypot(
+                    arbustoX - murcielagoX,
+                    arbustoY - murcielagoY
+            );
+
+            if (distancia < menorDistancia) {
+                menorDistancia = distancia;
+                arbustoMasCercano = candidato;
+            }
+        }
+
+        if (arbustoMasCercano == null) {
+            return false;
+        }
+
+        arbustoDestino = arbustoMasCercano;
+        regresandoAlArbusto = true;
+
+        return true;
+    }
+
+    /**
+     * Actualiza el desplazamiento del murciélago hacia su arbusto destino.
+     *
+     * Al llegar al escondite, el murciélago vuelve a ocultarse
+     * y queda preparado para una nueva emboscada.
+     */
+    private void regresarAlArbusto() {
+
+        if (arbustoDestino == null) {
+            regresandoAlArbusto = false;
+            return;
+        }
+
+        if (!arbustoDestino.isActivo()
+                || arbustoDestino.estaOcupado()) {
+
+            arbustoDestino = null;
+            regresandoAlArbusto = false;
+            return;
+        }
+
+        double destinoX = arbustoDestino.getX()
+                + (arbustoDestino.getAncho() - getAncho()) / 2.0;
+
+        double destinoY = arbustoDestino.getY()
+                + (arbustoDestino.getAlto() - getAlto()) / 2.0;
+
+        double diferenciaX = destinoX - getX();
+        double diferenciaY = destinoY - getY();
+
+        double distancia = Math.hypot(diferenciaX, diferenciaY);
+
+        // Comprobar si ya llegó al escondite.
+        if (distancia <= velocidad) {
+
+            setPosicion(
+                    (int) Math.round(destinoX),
+                    (int) Math.round(destinoY)
+            );
+
+            if (arbustoDestino.ocultar(this)) {
+
+                arbusto = arbustoDestino;
+
+                visible = false;
+                emboscadaActivada = false;
+
+                arbustoDestino = null;
+                regresandoAlArbusto = false;
+
+            } else {
+
+                arbustoDestino = null;
+                regresandoAlArbusto = false;
+            }
+
+            return;
+        }
+
+        double movimientoX = diferenciaX / distancia;
+        double movimientoY = diferenciaY / distancia;
+
+        int desplazamientoX = (int) Math.round(
+                movimientoX * velocidad
+        );
+
+        int desplazamientoY = (int) Math.round(
+                movimientoY * velocidad
+        );
+
+        if (desplazamientoX == 0
+                && Math.abs(diferenciaX) > 0.5) {
+
+            desplazamientoX = diferenciaX > 0 ? 1 : -1;
+        }
+
+        if (desplazamientoY == 0
+                && Math.abs(diferenciaY) > 0.5) {
+
+            desplazamientoY = diferenciaY > 0 ? 1 : -1;
+        }
+
+        mover(desplazamientoX, desplazamientoY);
+
+        direccion = diferenciaX >= 0 ? 1 : -1;
+    }
+
+    /**
      * Reinicia la posición del murciélago cuando sale de los límites
      * del escenario.
      *
      * @param anchoPantalla Ancho del escenario.
      * @param altoPantalla Alto del escenario.
      */
-    public void reiniciarPosicion(int anchoPantalla, int altoPantalla) {
+    public void reiniciarPosicion(
+            int anchoPantalla,
+            int altoPantalla) {
 
         if (direccion == 1) {
 
@@ -487,11 +744,29 @@ public class Murcielago extends ObjetoJuego {
     }
 
     /**
+     * Comprueba si el murciélago está regresando a un arbusto.
+     *
+     * @return true si está regresando; false en caso contrario.
+     */
+    public boolean estaRegresandoAlArbusto() {
+        return regresandoAlArbusto;
+    }
+
+    /**
      * Obtiene el arbusto asociado al murciélago.
      *
      * @return Arbusto asociado o null si no tiene uno.
      */
     public Arbusto getArbusto() {
         return arbusto;
+    }
+
+    /**
+     * Obtiene el arbusto al que se dirige.
+     *
+     * @return Arbusto de destino o null si no está regresando.
+     */
+    public Arbusto getArbustoDestino() {
+        return arbustoDestino;
     }
 }
