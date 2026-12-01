@@ -101,6 +101,20 @@ public class AdaptadorVista {
                 }
             }
 
+            // Agrega los arbustos antes de los personajes para dibujarlos al fondo.
+            for (Arbusto arbusto : partida.getArbustos()) {
+
+                if (arbusto.isActivo()) {
+                    elementos.add(new ElementoVisual(
+                            TipoElemento.ARBUSTO,
+                            arbusto.getX(),
+                            arbusto.getY(),
+                            arbusto.getAncho(),
+                            arbusto.getAlto()
+                    ));
+                }
+            }
+
             // Agrega la luciérnaga con su estado de movimiento.
             elementos.add(new ElementoVisual(
                     TipoElemento.LUCIERNAGA,

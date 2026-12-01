@@ -37,5 +37,7 @@ public enum TipoElemento {
      * Representa el potenciador que activa el modo dorado
      * de la luciérnaga.
      */
-    FLOR_SOLAR
+    FLOR_SOLAR,
+
+    ARBUSTO
 }

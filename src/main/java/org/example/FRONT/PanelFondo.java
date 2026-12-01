@@ -19,8 +19,8 @@ public class PanelFondo extends JPanel {
     /**
      * Imagen del bosque nocturno.
      */
-    private static final BufferedImage FONDO = Recursos.imagen("fondo.png");
-
+    private static final BufferedImage FONDO =
+            Recursos.imagen("Luciernaga/Fondo/fondo.jpeg");
     /**
      * Capa oscura translúcida que mejora la lectura de los textos.
      */

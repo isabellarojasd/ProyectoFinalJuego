@@ -34,7 +34,7 @@ public class VentanaBienvenida extends JPanel {
         setLayout(new BorderLayout());
         setBackground(Estilo.FONDO);
 
-        JLabel logo = new JLabel(new ImageIcon(Recursos.imagen("logo_uam.png")), SwingConstants.CENTER);
+        JLabel logo = new JLabel(new ImageIcon(Recursos.imagen("Luciernaga/LogoUam/logo_uam.png")), SwingConstants.CENTER);
         logo.setBorder(BorderFactory.createEmptyBorder(30, 0, 0, 0));
         add(logo, BorderLayout.NORTH);
 

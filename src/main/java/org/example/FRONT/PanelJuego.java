@@ -59,13 +59,43 @@ public class PanelJuego extends JPanel {
      * Imagen de fondo utilizada para representar el escenario.
      */
     private final BufferedImage fondo =
-            Recursos.imagen("fondo.png");
+            Recursos.imagen("Luciernaga/Fondo/fondo.jpeg");
 
     /**
      * Imagen utilizada para representar las vidas del jugador.
      */
-    private final BufferedImage corazon =
-            Recursos.imagen("corazon.png");
+    private final SpriteAnimado corazon =
+            new SpriteAnimado(
+                    Recursos.cuadros("Luciernaga/Corazon/corazon", 8),
+                    120
+            );
+
+    private final BufferedImage arbusto =
+            Recursos.imagen("Luciernaga/Arbusto/arbusto.png");
+
+    private final SpriteAnimado polen =
+            new SpriteAnimado(
+                    Recursos.cuadros("Luciernaga/Polen/polen", 8),
+                    140
+            );
+
+    private final SpriteAnimado rocio =
+            new SpriteAnimado(
+                    Recursos.cuadros("Luciernaga/Rocio/rocio", 8),
+                    140
+            );
+
+    private final SpriteAnimado florSolar =
+            new SpriteAnimado(
+                    Recursos.cuadros("Luciernaga/FlorSolar/flor_solar", 8),
+                    140
+            );
+
+    private final SpriteAnimado estelaDash =
+            new SpriteAnimado(
+                    Recursos.cuadros("Luciernaga/Estela/estela_dash", 8),
+                    55
+            );
 
     /**
      * Animación de reposo de la luciérnaga.
@@ -233,24 +263,6 @@ public class PanelJuego extends JPanel {
                     Recursos.cuadros("Murcielago/espalda/murcielago", 8),
                     MS_POR_CUADRO_MURCIELAGO
             );
-
-    /**
-     * Imagen utilizada para representar los elementos de polen.
-     */
-    private final BufferedImage polen =
-            Recursos.imagen("polen.png");
-
-    /**
-     * Imagen utilizada para representar las gotas de rocío.
-     */
-    private final BufferedImage rocio =
-            Recursos.imagen("rocio.png");
-
-    /**
-     * Imagen utilizada para representar las flores solares.
-     */
-    private final BufferedImage florSolar =
-            Recursos.imagen("flor_solar.png");
 
     /**
      * Lista de elementos visuales que deben representarse
@@ -499,6 +511,9 @@ public class PanelJuego extends JPanel {
                 null
         );
 
+        // Dibujo de la estela durante el DASH.
+        dibujarEstelaDash(g2);
+
         // Dibujo de los elementos visuales.
         for (ElementoVisual e : elementos) {
 
@@ -560,6 +575,39 @@ public class PanelJuego extends JPanel {
 
         dibujarNiebla(g2);
         dibujarMarcador(g2);
+    }
+
+    /**
+     * Dibuja la animación de la estela mientras el DASH está activo.
+     */
+    private void dibujarEstelaDash(Graphics2D g2) {
+
+        if (!dashActivo) {
+            return;
+        }
+
+        for (ElementoVisual elemento : elementos) {
+
+            if (elemento.getTipo() == TipoElemento.LUCIERNAGA) {
+
+                int ancho = elemento.getAncho() * 3;
+                int alto = elemento.getAlto() * 3;
+
+                int x = elemento.getX() - elemento.getAncho();
+                int y = elemento.getY() - elemento.getAlto();
+
+                g2.drawImage(
+                        estelaDash.getCuadroActual(),
+                        x,
+                        y,
+                        ancho,
+                        alto,
+                        null
+                );
+
+                break;
+            }
+        }
     }
 
     /**
@@ -766,13 +814,19 @@ public class PanelJuego extends JPanel {
                 }
 
             case POLEN:
-                return polen;
+                return polen.getCuadroActual();
 
             case ROCIO:
-                return rocio;
+                return rocio.getCuadroActual();
+
+            case FLOR_SOLAR:
+                return florSolar.getCuadroActual();
+
+            case ARBUSTO:
+                return arbusto;
 
             default:
-                return florSolar;
+                return arbusto;
         }
     }
 
@@ -830,7 +884,7 @@ public class PanelJuego extends JPanel {
         for (int i = 0; i < vidas; i++) {
 
             g2.drawImage(
-                    corazon,
+                    corazon.getCuadroActual(),
                     getWidth() - 45 - i * 38,
                     10,
                     32,
