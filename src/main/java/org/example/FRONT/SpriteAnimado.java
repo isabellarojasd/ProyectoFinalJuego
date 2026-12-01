@@ -1,40 +1,125 @@
+
 package org.example.FRONT;
 
 import java.awt.image.BufferedImage;
 
 /**
- * Sprite animado: un arreglo de cuadros y un índice que avanza con el tiempo.
- * Es como un flipbook: mostrar los cuadros uno tras otro crea la sensación de movimiento.
+ * Representa una animación mediante un conjunto de imágenes o cuadros
+ * que avanzan automáticamente según el tiempo transcurrido.
+ *
+ * Permite controlar la velocidad de reproducción, consultar el cuadro
+ * actual y reiniciar la animación desde el principio.
  */
 public class SpriteAnimado {
 
     /**
-     * Atributo cuadros (uso interno de la clase).
+     * Arreglo de imágenes que componen la animación.
+     * Los cuadros se almacenan en el orden en que deben reproducirse.
      */
     private final BufferedImage[] cuadros;
+
     /**
-     * Atributo msPorCuadro (uso interno de la clase).
+     * Tiempo que debe permanecer visible cada cuadro, expresado
+     * en milisegundos.
      */
     private final int msPorCuadro;
 
     /**
-     * Crea un sprite animado.
+     * Índice del cuadro que se está mostrando actualmente.
+     */
+    private int indiceActual;
+
+    /**
+     * Marca de tiempo del último cambio de cuadro, expresada
+     * en nanosegundos.
+     */
+    private long ultimoCambioFrame;
+
+    /**
+     * Construye una animación a partir de un arreglo de imágenes
+     * y establece la duración de cada cuadro.
      *
-     * @param cuadros     imágenes de la animación, en orden
-     * @param msPorCuadro milisegundos que dura cada cuadro (unos 150 va bien)
+     * @param cuadros imágenes que componen la animación, en orden
+     * @param msPorCuadro duración de cada cuadro en milisegundos
+     * @throws IllegalArgumentException si el arreglo es nulo,
+     * está vacío o la duración no es positiva
      */
     public SpriteAnimado(BufferedImage[] cuadros, int msPorCuadro) {
-        this.cuadros = cuadros;
+
+        if (cuadros == null || cuadros.length == 0) {
+            throw new IllegalArgumentException(
+                    "La animación debe tener al menos un cuadro."
+            );
+        }
+
+        if (msPorCuadro <= 0) {
+            throw new IllegalArgumentException(
+                    "Los milisegundos por cuadro deben ser mayores que cero."
+            );
+        }
+
+        this.cuadros = cuadros.clone();
         this.msPorCuadro = msPorCuadro;
+
+        this.indiceActual = 0;
+        this.ultimoCambioFrame = System.nanoTime();
     }
 
     /**
-     * Calcula qué cuadro toca mostrar según el reloj del sistema.
+     * Calcula qué cuadro debe mostrarse según el tiempo transcurrido.
      *
-     * @return la imagen que debe dibujarse ahora
+     * Si ha pasado el intervalo establecido, avanza los cuadros
+     * correspondientes. La animación se reproduce en bucle.
+     *
+     * @return imagen que debe dibujarse actualmente
      */
-    public BufferedImage getCuadroActual() {
-        int indice = (int) ((System.currentTimeMillis() / msPorCuadro) % cuadros.length);
-        return cuadros[indice];
+    public synchronized BufferedImage getCuadroActual() {
+
+        long tiempoActual = System.nanoTime();
+
+        long intervalo = msPorCuadro * 1_000_000L;
+        long tiempoTranscurrido = tiempoActual - ultimoCambioFrame;
+
+        if (tiempoTranscurrido >= intervalo) {
+
+            long cuadrosAvanzados = tiempoTranscurrido / intervalo;
+
+            indiceActual = (int) (
+                    (indiceActual + cuadrosAvanzados) % cuadros.length
+            );
+
+            ultimoCambioFrame += cuadrosAvanzados * intervalo;
+        }
+
+        return cuadros[indiceActual];
+    }
+
+    /**
+     * Reinicia la animación y establece el primer cuadro como
+     * imagen actual.
+     */
+    public synchronized void reiniciar() {
+
+        indiceActual = 0;
+        ultimoCambioFrame = System.nanoTime();
+    }
+
+    /**
+     * Consulta el índice del cuadro que se está mostrando.
+     *
+     * @return índice actual del cuadro
+     */
+    public synchronized int getIndiceActual() {
+        return indiceActual;
+    }
+
+    /**
+     * Devuelve la cantidad total de imágenes que contiene
+     * la animación.
+     *
+     * @return número total de cuadros
+     */
+    public synchronized int getCantidadCuadros() {
+        return cuadros.length;
     }
 }

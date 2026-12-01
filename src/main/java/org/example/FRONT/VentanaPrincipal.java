@@ -6,75 +6,100 @@ import javax.swing.JPanel;
 import java.awt.CardLayout;
 
 /**
- * Ventana única de la aplicación. Cambia de pantalla con un CardLayout,
- * así "Volver al inicio" no necesita cerrar ni abrir ventanas.
+ * Representa la ventana principal de la aplicación Luciérnaga Nocturna.
+ *
+ * Administra las diferentes pantallas del juego mediante un CardLayout,
+ * permitiendo cambiar entre ellas sin necesidad de crear o cerrar
+ * ventanas adicionales.
+ *
+ * Las pantallas se registran en un contenedor y se identifican mediante
+ * nombres que permiten mostrarlas cuando sea necesario.
  */
 public class VentanaPrincipal extends JFrame {
 
     /**
-     * Nombre de la pantalla de bienvenida.
+     * Identificador de la pantalla de bienvenida.
      */
     public static final String BIENVENIDA = "bienvenida";
 
     /**
-     * Nombre de la pantalla de instrucciones.
+     * Identificador de la pantalla de instrucciones.
      */
     public static final String INSTRUCCIONES = "instrucciones";
 
     /**
-     * Nombre de la pantalla de ingreso de nombre.
+     * Identificador de la pantalla para ingresar el nombre del jugador.
      */
     public static final String NOMBRE = "nombre";
 
     /**
-     * Nombre de la pantalla de juego.
+     * Identificador de la pantalla principal del juego.
      */
     public static final String JUEGO = "juego";
 
     /**
-     * Nombre de la pantalla de game over.
+     * Identificador de la pantalla de finalización de la partida.
      */
     public static final String GAME_OVER = "gameover";
 
     /**
-     * Atributo cards (uso interno de la clase).
+     * Administrador encargado de controlar la visualización
+     * de las diferentes pantallas.
      */
     private final CardLayout cards = new CardLayout();
 
     /**
-     * Atributo contenedor (uso interno de la clase).
+     * Contenedor que almacena todas las pantallas de la aplicación.
      */
     private final JPanel contenedor = new JPanel(cards);
 
     /**
-     * Crea la ventana de 800x600 centrada en la pantalla.
+     * Construye la ventana principal de la aplicación.
+     *
+     * Configura el título, las dimensiones, el comportamiento
+     * al cerrar y la ubicación centrada en la pantalla.
      */
     public VentanaPrincipal() {
+
         setTitle("Luciérnaga Nocturna");
+
         setDefaultCloseOperation(EXIT_ON_CLOSE);
+
         setResizable(false);
-        contenedor.setPreferredSize(new java.awt.Dimension(800, 600));
+
+        contenedor.setPreferredSize(
+                new java.awt.Dimension(800, 600)
+        );
+
         add(contenedor);
+
         pack();
+
         setLocationRelativeTo(null);
     }
 
     /**
-     * Registra una pantalla.
+     * Registra una pantalla dentro del contenedor principal.
      *
-     * @param panel la pantalla
-     * @param nombre identificador con el que se mostrará después
+     * @param panel panel que representa la pantalla que se desea agregar
+     * @param nombre identificador utilizado para mostrar posteriormente
+     *               la pantalla
      */
     public void agregarPantalla(JPanel panel, String nombre) {
+
         contenedor.add(panel, nombre);
     }
 
     /**
-     * Muestra una pantalla ya registrada.
+     * Muestra una pantalla que previamente fue registrada.
      *
-     * @param nombre identificador con el que se mostrará
+     * Utiliza el identificador asociado a cada panel para realizar
+     * el cambio de pantalla mediante CardLayout.
+     *
+     * @param nombre identificador de la pantalla que se desea mostrar
      */
     public void mostrarPantalla(String nombre) {
+
         cards.show(contenedor, nombre);
     }
 }

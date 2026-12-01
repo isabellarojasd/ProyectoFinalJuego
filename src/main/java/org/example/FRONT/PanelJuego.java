@@ -1,3 +1,4 @@
+
 package org.example.FRONT;
 
 import java.awt.Point;
@@ -13,100 +14,277 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Panel donde se dibuja el juego con {@code paintComponent}
- * <p>
- * No mueve nada ni aplica reglas: el controlador le entrega en cada cuadro la
- * lista de elementos y los datos del marcador, y luego llama a {@code repaint()}
+ * Panel encargado de representar visualmente los elementos del juego.
+ *
+ * No controla el movimiento ni aplica las reglas del juego.
+ * Recibe los elementos visuales y los datos del marcador desde
+ * el controlador y se encarga de dibujarlos mediante paintComponent.
+ *
+ * También administra la selección de sprites y las transiciones
+ * entre las diferentes animaciones de la luciérnaga.
+ *
+ * Incluye las animaciones de carrera, vuelo dorado, reposo y dash.
  */
 public class PanelJuego extends JPanel {
 
-    /*
-     * Atributo RADIO_VISION (uso interno de la clase).
-     * Define el radio de visibilidad de la luciérnaga cuando no está
-     * activo el modo dorado.
+    /**
+     * Radio de visibilidad de la luciérnaga cuando el modo dorado
+     * no se encuentra activo.
      */
     private static final float RADIO_VISION = 165f;
 
     /**
-     * Atributo MS_POR_CUADRO (uso interno de la clase)
+     * Tiempo en milisegundos que permanece visible cada cuadro
+     * de las animaciones.
      */
     private static final int MS_POR_CUADRO = 150;
 
     /**
-     * Atributo fondo (uso interno de la clase)
+     * Factor de escala utilizado para aumentar el tamaño visual
+     * de la luciérnaga sin modificar sus dimensiones lógicas.
      */
-    private final BufferedImage fondo = Recursos.imagen("fondo.png");
+    private static final float ESCALA_LUCIERNAGA = 2.0f;
 
     /**
-     * Atributo corazon (uso interno de la clase)
+     * Imagen de fondo utilizada para representar el escenario.
      */
-    private final BufferedImage corazon = Recursos.imagen("corazon.png");
+    private final BufferedImage fondo =
+            Recursos.imagen("fondo.png");
 
     /**
-     * Atributo luciernaga (uso interno de la clase)
+     * Imagen utilizada para representar las vidas del jugador.
      */
-    private final SpriteAnimado luciernaga = new SpriteAnimado(Recursos.cuadros("luciernaga", 3), MS_POR_CUADRO);
+    private final BufferedImage corazon =
+            Recursos.imagen("corazon.png");
 
     /**
-     * Atributo luciernagaDorada (uso interno de la clase)
+     * Animación de reposo de la luciérnaga.
+     * Contiene ocho cuadros que representan su respiración.
      */
-    private final SpriteAnimado luciernagaDorada = new SpriteAnimado(Recursos.cuadros("luciernaga_dorada", 3), MS_POR_CUADRO);
-
-    /** Atributo murcielago (uso interno de la clase)
-     */
-    private final SpriteAnimado murcielago = new SpriteAnimado(Recursos.cuadros("murcielago", 2), MS_POR_CUADRO);
-
-    /**
-     * Atributo polen (uso interno de la clase)
-     */
-    private final BufferedImage polen = Recursos.imagen("polen.png");
+    private final SpriteAnimado luciernagaReposo =
+            new SpriteAnimado(
+                    Recursos.cuadros(
+                            "Luciernaga/reposo/frame", 8),
+                    MS_POR_CUADRO
+            );
 
     /**
-     * Atributo rocio (uso interno de la clase)
+     * Animación de carrera de la luciérnaga hacia la derecha.
      */
-    private final BufferedImage rocio = Recursos.imagen("rocio.png");
+    private final SpriteAnimado correrDerecha =
+            new SpriteAnimado(
+                    Recursos.cuadros(
+                            "Luciernaga/correr/derecha/correr", 8),
+                    MS_POR_CUADRO
+            );
 
     /**
-     * Atributo florSolar (uso interno de la clase)
+     * Animación de carrera de la luciérnaga hacia la izquierda.
      */
-    private final BufferedImage florSolar = Recursos.imagen("flor_solar.png");
+    private final SpriteAnimado correrIzquierda =
+            new SpriteAnimado(
+                    Recursos.cuadros(
+                            "Luciernaga/correr/izquierda/correr", 8),
+                    MS_POR_CUADRO
+            );
 
     /**
-     * Atributo elementos (uso interno de la clase)
+     * Animación de carrera de la luciérnaga hacia el frente.
      */
-    private volatile List<ElementoVisual> elementos = new ArrayList<>();
+    private final SpriteAnimado correrFrente =
+            new SpriteAnimado(
+                    Recursos.cuadros(
+                            "Luciernaga/correr/frente/correr", 8),
+                    MS_POR_CUADRO
+            );
 
     /**
-     * Atributo nombre (uso interno de la clase)
+     * Animación de carrera de la luciérnaga hacia atrás.
+     */
+    private final SpriteAnimado correrEspalda =
+            new SpriteAnimado(
+                    Recursos.cuadros(
+                            "Luciernaga/correr/espalda/correr", 8),
+                    MS_POR_CUADRO
+            );
+
+    /**
+     * Animación de vuelo dorado de la luciérnaga hacia la derecha.
+     */
+    private final SpriteAnimado volarDerecha =
+            new SpriteAnimado(
+                    Recursos.cuadros(
+                            "Luciernaga/volar/derecha/volar", 8),
+                    MS_POR_CUADRO
+            );
+
+    /**
+     * Animación de vuelo dorado de la luciérnaga hacia la izquierda.
+     */
+    private final SpriteAnimado volarIzquierda =
+            new SpriteAnimado(
+                    Recursos.cuadros(
+                            "Luciernaga/volar/izquierda/volar", 8),
+                    MS_POR_CUADRO
+            );
+
+    /**
+     * Animación de vuelo dorado de la luciérnaga hacia el frente.
+     */
+    private final SpriteAnimado volarFrente =
+            new SpriteAnimado(
+                    Recursos.cuadros(
+                            "Luciernaga/volar/frente/volar", 8),
+                    MS_POR_CUADRO
+            );
+
+    /**
+     * Animación de vuelo dorado de la luciérnaga hacia atrás.
+     */
+    private final SpriteAnimado volarEspalda =
+            new SpriteAnimado(
+                    Recursos.cuadros(
+                            "Luciernaga/volar/espalda/volar", 8),
+                    MS_POR_CUADRO
+            );
+
+    /**
+     * Animación del dash de la luciérnaga hacia la derecha.
+     */
+    private final SpriteAnimado dashDerecha =
+            new SpriteAnimado(
+                    Recursos.cuadros(
+                            "Luciernaga/dash/derecha/dash", 8),
+                    MS_POR_CUADRO
+            );
+
+    /**
+     * Animación del dash de la luciérnaga hacia la izquierda.
+     */
+    private final SpriteAnimado dashIzquierda =
+            new SpriteAnimado(
+                    Recursos.cuadros(
+                            "Luciernaga/dash/izquierda/dash", 8),
+                    MS_POR_CUADRO
+            );
+
+    /**
+     * Animación del dash de la luciérnaga hacia el frente.
+     */
+    private final SpriteAnimado dashFrente =
+            new SpriteAnimado(
+                    Recursos.cuadros(
+                            "Luciernaga/dash/frente/dash", 8),
+                    MS_POR_CUADRO
+            );
+
+    /**
+     * Animación del dash de la luciérnaga hacia atrás.
+     */
+    private final SpriteAnimado dashEspalda =
+            new SpriteAnimado(
+                    Recursos.cuadros(
+                            "Luciernaga/dash/espalda/dash", 8),
+                    MS_POR_CUADRO
+            );
+
+    /**
+     * Animación utilizada para representar a los murciélagos.
+     */
+    private final SpriteAnimado murcielago =
+            new SpriteAnimado(
+                    Recursos.cuadros("murcielago", 2),
+                    MS_POR_CUADRO
+            );
+
+    /**
+     * Imagen utilizada para representar los elementos de polen.
+     */
+    private final BufferedImage polen =
+            Recursos.imagen("polen.png");
+
+    /**
+     * Imagen utilizada para representar las gotas de rocío.
+     */
+    private final BufferedImage rocio =
+            Recursos.imagen("rocio.png");
+
+    /**
+     * Imagen utilizada para representar las flores solares.
+     */
+    private final BufferedImage florSolar =
+            Recursos.imagen("flor_solar.png");
+
+    /**
+     * Lista de elementos visuales que deben representarse
+     * en el escenario.
+     */
+    private volatile List<ElementoVisual> elementos =
+            new ArrayList<>();
+
+    /**
+     * Nombre del jugador que se muestra en el marcador.
      */
     private volatile String nombre = "";
 
     /**
-     * Atributo puntaje (uso interno de la clase)
+     * Puntaje actual del jugador.
      */
     private volatile int puntaje;
 
     /**
-     * Atributo vidas (uso interno de la clase)
+     * Cantidad de vidas restantes del jugador.
      */
     private volatile int vidas = 3;
 
     /**
-     * Atributo segundos (uso interno de la clase)
+     * Tiempo transcurrido de la partida en segundos.
      */
     private volatile int segundos;
 
     /**
-     * Atributo segundosPowerUp (uso interno de la clase)
+     * Tiempo restante del poder dorado en segundos.
      */
     private volatile int segundosPowerUp;
 
-    /** Atributo dorada (uso interno de la clase)
+    /**
+     * Indica si el poder dorado se encuentra activo.
      */
     private volatile boolean dorada;
 
     /**
-     * Crea el panel de juego de 800x600
+     * Indica si la luciérnaga está ejecutando un dash.
+     */
+    private volatile boolean dashActivo;
+
+    /**
+     * Orientación visual actual de la luciérnaga.
+     *
+     * Los valores permitidos son derecha, izquierda,
+     * frente y espalda.
+     */
+    private volatile String orientacionLuciernaga = "frente";
+
+    /**
+     * Dirección en la que se está ejecutando el dash.
+     *
+     * Los valores permitidos son derecha, izquierda,
+     * frente y espalda.
+     */
+    private volatile String orientacionDash = "frente";
+
+    /**
+     * Identificador de la animación que se está reproduciendo
+     * actualmente.
+     *
+     * Permite detectar los cambios de estado visual y reiniciar
+     * los cuadros de la animación correspondiente.
+     */
+    private volatile String animacionActual = "";
+
+    /**
+     * Crea el panel de juego y configura sus dimensiones iniciales,
+     * su fondo y la posibilidad de recibir el enfoque del teclado.
      */
     public PanelJuego() {
         setPreferredSize(new java.awt.Dimension(800, 600));
@@ -115,27 +293,36 @@ public class PanelJuego extends JPanel {
     }
 
     /**
-     * Entrega la lista de elementos a dibujar en el próximo cuadro
-     * Se guarda una copia, así que es seguro llamarla desde el hilo del juego
+     * Actualiza la lista de elementos que deben dibujarse
+     * en el escenario.
      *
-     * @param nuevos elementos visibles
+     * Se almacena una copia de la lista recibida para evitar
+     * depender de modificaciones externas.
+     *
+     * @param nuevos lista actualizada de elementos visuales
      */
     public void setElementos(List<ElementoVisual> nuevos) {
         this.elementos = new ArrayList<>(nuevos);
     }
 
     /**
-     * Actualiza los datos del marcador
+     * Actualiza la información que se representa en el marcador.
      *
-     * @param nombre          nombre del jugador
-     * @param puntaje         puntos actuales
-     * @param vidas           vidas restantes (0 a 3)
-     * @param segundos        tiempo de juego transcurrido
-     * @param dorada          {@code true} si el power-up está activo
-     * @param segundosPowerUp segundos que le quedan al power-up
+     * @param nombre nombre del jugador
+     * @param puntaje puntaje actual
+     * @param vidas cantidad de vidas restantes
+     * @param segundos tiempo transcurrido de la partida
+     * @param dorada indica si el poder dorado está activo
+     * @param segundosPowerUp tiempo restante del poder dorado
      */
-    public void setMarcador(String nombre, int puntaje, int vidas, int segundos,
-                            boolean dorada, int segundosPowerUp) {
+    public void setMarcador(
+            String nombre,
+            int puntaje,
+            int vidas,
+            int segundos,
+            boolean dorada,
+            int segundosPowerUp
+    ) {
         this.nombre = nombre;
         this.puntaje = puntaje;
         this.vidas = vidas;
@@ -144,6 +331,111 @@ public class PanelJuego extends JPanel {
         this.segundosPowerUp = segundosPowerUp;
     }
 
+    /**
+     * Actualiza la orientación visual de la luciérnaga.
+     *
+     * La orientación se utiliza para seleccionar la animación
+     * de carrera o vuelo correspondiente.
+     *
+     * @param orientacion dirección visual del personaje:
+     *                    derecha, izquierda, frente o espalda
+     * @throws IllegalArgumentException si la orientación
+     *                                  no corresponde a un valor permitido
+     */
+    public void setOrientacionLuciernaga(String orientacion) {
+
+        if (orientacion == null) {
+            return;
+        }
+
+        switch (orientacion) {
+
+            case "derecha":
+            case "izquierda":
+            case "frente":
+            case "espalda":
+                this.orientacionLuciernaga = orientacion;
+                break;
+
+            default:
+                throw new IllegalArgumentException(
+                        "Orientación no válida: " + orientacion
+                );
+        }
+    }
+
+    /**
+     * Actualiza el estado visual del dash.
+     *
+     * Cuando el dash comienza o termina, se reinicia la selección
+     * de animación para que la transición visual sea correcta.
+     *
+     * @param activo indica si el dash está activo
+     */
+    public void setDashActivo(boolean activo) {
+
+        if (this.dashActivo != activo) {
+            this.dashActivo = activo;
+            this.animacionActual = "";
+            repaint();
+        }
+    }
+
+    /**
+     * Actualiza la dirección en la que se ejecuta el dash.
+     *
+     * Solo reinicia la selección de animación cuando la dirección
+     * realmente cambia y el dash se encuentra activo.
+     *
+     * Esto evita que la animación vuelva al primer cuadro
+     * si el controlador envía repetidamente la misma orientación.
+     *
+     * @param orientacion dirección del dash:
+     *                    derecha, izquierda, frente o espalda
+     * @throws IllegalArgumentException si la orientación
+     *                                  no corresponde a un valor permitido
+     */
+    public void setOrientacionDash(String orientacion) {
+
+        if (orientacion == null) {
+            return;
+        }
+
+        switch (orientacion) {
+
+            case "derecha":
+            case "izquierda":
+            case "frente":
+            case "espalda":
+
+                if (!this.orientacionDash.equals(orientacion)) {
+
+                    this.orientacionDash = orientacion;
+
+                    if (dashActivo) {
+                        this.animacionActual = "";
+                    }
+
+                    repaint();
+                }
+                break;
+
+            default:
+                throw new IllegalArgumentException(
+                        "Orientación de dash no válida: " + orientacion
+                );
+        }
+    }
+
+    /**
+     * Dibuja el escenario, los elementos visuales, la niebla
+     * y el marcador del jugador.
+     *
+     * Configura el suavizado de imágenes y texto para mejorar
+     * la calidad de la representación gráfica.
+     *
+     * @param g contexto gráfico utilizado para dibujar el panel
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
@@ -160,32 +452,83 @@ public class PanelJuego extends JPanel {
                 RenderingHints.VALUE_TEXT_ANTIALIAS_ON
         );
 
-        g2.drawImage(fondo, 0, 0, getWidth(), getHeight(), null);
+        // Dibujo del fondo del escenario.
+        g2.drawImage(
+                fondo,
+                0,
+                0,
+                getWidth(),
+                getHeight(),
+                null
+        );
 
+        // Dibujo de los elementos visuales.
         for (ElementoVisual e : elementos) {
-            g2.drawImage(
-                    spriteDe(e),
-                    e.getX(),
-                    e.getY(),
-                    e.getAncho(),
-                    e.getAlto(),
-                    null
-            );
+
+            BufferedImage sprite = spriteDe(e);
+
+            if (e.getTipo() == TipoElemento.LUCIERNAGA) {
+
+                // Cálculo del tamaño visual ampliado.
+                int ancho = Math.round(
+                        e.getAncho() * ESCALA_LUCIERNAGA
+                );
+
+                int alto = Math.round(
+                        e.getAlto() * ESCALA_LUCIERNAGA
+                );
+
+                // Conservación del centro del personaje.
+                int x = e.getX() - (ancho - e.getAncho()) / 2;
+                int y = e.getY() - (alto - e.getAlto()) / 2;
+
+                g2.drawImage(
+                        sprite,
+                        x,
+                        y,
+                        ancho,
+                        alto,
+                        null
+                );
+
+            } else {
+
+                // Los demás elementos conservan su tamaño original.
+                g2.drawImage(
+                        sprite,
+                        e.getX(),
+                        e.getY(),
+                        e.getAncho(),
+                        e.getAlto(),
+                        null
+                );
+            }
         }
 
         dibujarNiebla(g2);
         dibujarMarcador(g2);
     }
+
+    /**
+     * Dibuja el efecto de niebla alrededor de la luciérnaga.
+     *
+     * La visibilidad aumenta progresivamente hacia el centro
+     * del personaje. Cuando el poder dorado está activo,
+     * la niebla no se dibuja.
+     *
+     * @param g2 contexto gráfico utilizado para dibujar la niebla
+     */
     private void dibujarNiebla(Graphics2D g2) {
 
-        // Durante el poder dorado se revela todo el escenario.
         if (dorada) {
             return;
         }
 
         ElementoVisual luciernagaActual = null;
 
+        // Identificación de la posición de la luciérnaga.
         for (ElementoVisual elemento : elementos) {
+
             if (elemento.getTipo() == TipoElemento.LUCIERNAGA) {
                 luciernagaActual = elemento;
                 break;
@@ -196,6 +539,7 @@ public class PanelJuego extends JPanel {
             return;
         }
 
+        // Cálculo del centro de la luciérnaga.
         float centroX = luciernagaActual.getX()
                 + luciernagaActual.getAncho() / 2f;
 
@@ -231,31 +575,211 @@ public class PanelJuego extends JPanel {
         niebla.dispose();
     }
 
+    /**
+     * Selecciona el sprite que corresponde al elemento visual.
+     *
+     * Para la luciérnaga determina la animación según su estado
+     * de movimiento, orientación, dash y activación del poder dorado.
+     *
+     * El poder dorado conserva la prioridad sobre las demás animaciones.
+     *
+     * @param e elemento visual que se desea representar
+     * @return imagen correspondiente al elemento visual
+     */
     private BufferedImage spriteDe(ElementoVisual e) {
+
         switch (e.getTipo()) {
-            case LUCIERNAGA: return dorada ? luciernagaDorada.getCuadroActual() : luciernaga.getCuadroActual();
-            case MURCIELAGO: return murcielago.getCuadroActual();
-            case POLEN: return polen;
-            case ROCIO: return rocio;
-            default: return florSolar;
+
+            case LUCIERNAGA:
+
+                // Durante el poder dorado se utiliza la animación de vuelo.
+                if (dorada) {
+
+                    switch (orientacionLuciernaga) {
+
+                        case "derecha":
+                            return reproducirAnimacion(
+                                    "VOLAR_DERECHA",
+                                    volarDerecha
+                            );
+
+                        case "izquierda":
+                            return reproducirAnimacion(
+                                    "VOLAR_IZQUIERDA",
+                                    volarIzquierda
+                            );
+
+                        case "espalda":
+                            return reproducirAnimacion(
+                                    "VOLAR_ESPALDA",
+                                    volarEspalda
+                            );
+
+                        case "frente":
+                        default:
+                            return reproducirAnimacion(
+                                    "VOLAR_FRENTE",
+                                    volarFrente
+                            );
+                    }
+                }
+
+                // El dash tiene prioridad sobre correr y reposo.
+                if (dashActivo) {
+
+                    switch (orientacionDash) {
+
+                        case "derecha":
+                            return reproducirAnimacion(
+                                    "DASH_DERECHA",
+                                    dashDerecha
+                            );
+
+                        case "izquierda":
+                            return reproducirAnimacion(
+                                    "DASH_IZQUIERDA",
+                                    dashIzquierda
+                            );
+
+                        case "espalda":
+                            return reproducirAnimacion(
+                                    "DASH_ESPALDA",
+                                    dashEspalda
+                            );
+
+                        case "frente":
+                        default:
+                            return reproducirAnimacion(
+                                    "DASH_FRENTE",
+                                    dashFrente
+                            );
+                    }
+                }
+
+                // Selección de la animación de reposo.
+                if (!e.isEnMovimiento()) {
+                    return reproducirAnimacion(
+                            "REPOSO",
+                            luciernagaReposo
+                    );
+                }
+
+                // Selección de la animación de carrera según la orientación.
+                switch (orientacionLuciernaga) {
+
+                    case "derecha":
+                        return reproducirAnimacion(
+                                "CORRER_DERECHA",
+                                correrDerecha
+                        );
+
+                    case "izquierda":
+                        return reproducirAnimacion(
+                                "CORRER_IZQUIERDA",
+                                correrIzquierda
+                        );
+
+                    case "espalda":
+                        return reproducirAnimacion(
+                                "CORRER_ESPALDA",
+                                correrEspalda
+                        );
+
+                    case "frente":
+                    default:
+                        return reproducirAnimacion(
+                                "CORRER_FRENTE",
+                                correrFrente
+                        );
+                }
+
+            case MURCIELAGO:
+                return murcielago.getCuadroActual();
+
+            case POLEN:
+                return polen;
+
+            case ROCIO:
+                return rocio;
+
+            default:
+                return florSolar;
         }
     }
 
+    /**
+     * Reproduce una animación y reinicia sus cuadros cuando
+     * cambia el estado visual del personaje.
+     *
+     * Evita que una animación nueva comience desde un cuadro
+     * intermedio de una reproducción anterior.
+     *
+     * @param nombre identificador de la animación seleccionada
+     * @param animacion objeto que administra los cuadros de animación
+     * @return cuadro actual de la animación seleccionada
+     */
+    private BufferedImage reproducirAnimacion(
+            String nombre,
+            SpriteAnimado animacion
+    ) {
+
+        if (!nombre.equals(animacionActual)) {
+
+            animacion.reiniciar();
+            animacionActual = nombre;
+        }
+
+        return animacion.getCuadroActual();
+    }
+
+    /**
+     * Dibuja la información del jugador en la interfaz.
+     *
+     * Representa el nombre, el puntaje, el tiempo transcurrido,
+     * las vidas restantes y el tiempo del poder dorado cuando
+     * se encuentra activo.
+     *
+     * @param g2 contexto gráfico utilizado para dibujar el marcador
+     */
     private void dibujarMarcador(Graphics2D g2) {
+
         g2.setFont(new Font("SansSerif", Font.BOLD, 18));
+
+        // Nombre del jugador.
         g2.setColor(Estilo.TEXTO);
         g2.drawString(nombre, 15, 28);
+
+        // Puntaje actual.
         g2.setColor(Estilo.DORADO);
         g2.drawString("Puntaje: " + puntaje, 15, 54);
+
+        // Tiempo transcurrido.
         g2.setColor(Estilo.TEXTO);
         g2.drawString("Tiempo: " + segundos + " s", 15, 80);
 
+        // Representación gráfica de las vidas restantes.
         for (int i = 0; i < vidas; i++) {
-            g2.drawImage(corazon, getWidth() - 45 - i * 38, 10, 32, 32, null);
+
+            g2.drawImage(
+                    corazon,
+                    getWidth() - 45 - i * 38,
+                    10,
+                    32,
+                    32,
+                    null
+            );
         }
+
+        // Indicador del tiempo restante del poder dorado.
         if (dorada) {
+
             g2.setColor(new Color(255, 215, 0));
-            g2.drawString("¡Power-up! " + segundosPowerUp + " s", getWidth() - 170, 66);
+
+            g2.drawString(
+                    "¡Power-up! " + segundosPowerUp + " s",
+                    getWidth() - 170,
+                    66
+            );
         }
     }
 }

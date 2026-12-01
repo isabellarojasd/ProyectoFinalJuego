@@ -1,53 +1,109 @@
+
 package org.example.FRONT;
 
 /**
- * Datos mínimos que la vista necesita para dibujar un objeto del juego:
- * qué es, dónde está y qué tamaño tiene. Es inmutable.
- * El controlador convierte los objetos del modelo en {@code ElementoVisual}
- * en cada cuadro, así la vista no depende del modelo.
+ * Representa los datos visuales necesarios para dibujar un objeto
+ * dentro del juego.
+ *
+ * Contiene el tipo de elemento, su posición, sus dimensiones y
+ * su estado de movimiento.
+ *
+ * Es una clase inmutable: sus atributos se establecen al construir
+ * el objeto y no pueden modificarse posteriormente.
+ *
+ * El controlador transforma los objetos del modelo en instancias
+ * de ElementoVisual para que la vista pueda dibujarlos sin depender
+ * directamente de las clases del modelo.
  */
 public class ElementoVisual {
 
     /**
-     * Atributo tipo (uso interno de la clase).
+     * Tipo de elemento que se va a representar visualmente.
+     * Permite identificar qué imagen o sprite debe utilizarse.
      */
     private final TipoElemento tipo;
+
     /**
-     * Atributo x (uso interno de la clase).
+     * Posición horizontal del elemento dentro del escenario,
+     * expresada en píxeles.
      */
     private final int x;
+
     /**
-     * Atributo y (uso interno de la clase).
+     * Posición vertical del elemento dentro del escenario,
+     * expresada en píxeles.
      */
     private final int y;
+
     /**
-     * Atributo ancho (uso interno de la clase).
+     * Ancho con el que se dibujará el elemento,
+     * expresado en píxeles.
      */
     private final int ancho;
+
     /**
-     * Atributo alto (uso interno de la clase).
+     * Alto con el que se dibujará el elemento,
+     * expresado en píxeles.
      */
     private final int alto;
 
     /**
-     * Crea un elemento visual.
-     *
-     * @param tipo  tipo de elemento (define el sprite)
-     * @param x     posición horizontal en píxeles
-     * @param y     posición vertical en píxeles
-     * @param ancho ancho con el que se dibuja
-     * @param alto  alto con el que se dibuja
+     * Indica si el elemento se encuentra en movimiento.
+     * Este estado permite que la vista seleccione la animación
+     * correspondiente.
      */
-    public ElementoVisual(TipoElemento tipo, int x, int y, int ancho, int alto) {
+    private final boolean enMovimiento;
+
+    /**
+     * Construye un elemento visual sin indicar movimiento.
+     *
+     * Por defecto, el elemento se considera estático.
+     *
+     * @param tipo tipo de elemento que se va a representar
+     * @param x posición horizontal en píxeles
+     * @param y posición vertical en píxeles
+     * @param ancho ancho de dibujo en píxeles
+     * @param alto alto de dibujo en píxeles
+     */
+    public ElementoVisual(
+            TipoElemento tipo,
+            int x,
+            int y,
+            int ancho,
+            int alto
+    ) {
+        this(tipo, x, y, ancho, alto, false);
+    }
+
+    /**
+     * Construye un elemento visual especificando todos sus datos,
+     * incluido su estado de movimiento.
+     *
+     * @param tipo tipo de elemento que se va a representar
+     * @param x posición horizontal en píxeles
+     * @param y posición vertical en píxeles
+     * @param ancho ancho de dibujo en píxeles
+     * @param alto alto de dibujo en píxeles
+     * @param enMovimiento indica si el elemento está en movimiento
+     */
+    public ElementoVisual(
+            TipoElemento tipo,
+            int x,
+            int y,
+            int ancho,
+            int alto,
+            boolean enMovimiento
+    ) {
         this.tipo = tipo;
         this.x = x;
         this.y = y;
         this.ancho = ancho;
         this.alto = alto;
+        this.enMovimiento = enMovimiento;
     }
 
     /**
-     * Devuelve el elemento descrito a continuación.
+     * Obtiene el tipo del elemento visual.
      *
      * @return tipo de elemento
      */
@@ -56,38 +112,48 @@ public class ElementoVisual {
     }
 
     /**
-     * Devuelve el elemento descrito a continuación.
+     * Obtiene la posición horizontal del elemento.
      *
-     * @return posición horizontal
+     * @return coordenada horizontal en píxeles
      */
     public int getX() {
         return x;
     }
 
     /**
-     * Devuelve el elemento descrito a continuación.
+     * Obtiene la posición vertical del elemento.
      *
-     * @return posición vertical
+     * @return coordenada vertical en píxeles
      */
     public int getY() {
         return y;
     }
 
     /**
-     * Devuelve el elemento descrito a continuación.
+     * Obtiene el ancho con el que se dibuja el elemento.
      *
-     * @return ancho de dibujo
+     * @return ancho en píxeles
      */
     public int getAncho() {
         return ancho;
     }
 
     /**
-     * Devuelve el elemento descrito a continuación.
+     * Obtiene el alto con el que se dibuja el elemento.
      *
-     * @return alto de dibujo
+     * @return alto en píxeles
      */
     public int getAlto() {
         return alto;
+    }
+
+    /**
+     * Comprueba si el elemento se encuentra en movimiento.
+     *
+     * @return true si el elemento está en movimiento,
+     * false en caso contrario
+     */
+    public boolean isEnMovimiento() {
+        return enMovimiento;
     }
 }

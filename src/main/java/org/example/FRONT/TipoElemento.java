@@ -1,32 +1,41 @@
+
 package org.example.FRONT;
 
 /**
- * Tipos de elementos que el panel de juego sabe dibujar.
- * La vista solo conoce el tipo para elegir el sprite; las reglas viven en el modelo.
+ * Define los tipos de elementos que el panel de juego puede representar
+ * visualmente.
+ *
+ * La vista utiliza estos valores para identificar qué sprite debe
+ * dibujar para cada elemento.
+ *
+ * Las reglas y comportamientos de los elementos pertenecen al modelo,
+ * por lo que este enumerado únicamente identifica sus tipos.
  */
 public enum TipoElemento {
+
     /**
-     * El jugador.
+     * Representa al jugador principal del juego.
      */
     LUCIERNAGA,
 
     /**
-     * Enemigo que quita vidas.
+     * Representa al enemigo que puede quitar vidas al jugador.
      */
     MURCIELAGO,
 
     /**
-     * Da puntos.
+     * Representa el objeto recolectable que otorga puntos.
      */
     POLEN,
 
     /**
-     * Devuelve una vida.
+     * Representa el objeto que permite recuperar una vida.
      */
     ROCIO,
 
     /**
-     * Power-up que vuelve dorada a la luciérnaga.
+     * Representa el potenciador que activa el modo dorado
+     * de la luciérnaga.
      */
     FLOR_SOLAR
 }
