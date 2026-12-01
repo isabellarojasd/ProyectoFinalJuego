@@ -1,4 +1,3 @@
-
 package org.example.CONTROLLER;
 
 import javax.sound.sampled.AudioInputStream;
@@ -17,6 +16,9 @@ public class ControladorSonido {
     private Clip musicaJuego;
     private Clip sonidoColision;
     private Clip sonidoGameOver;
+    private Clip sonidoRocio;
+    private Clip sonidoFlor;
+    private Clip sonidoMurcielagoMuerto;
 
     /**
      * Construye el controlador y carga los archivos de sonido.
@@ -26,6 +28,9 @@ public class ControladorSonido {
         musicaJuego = cargarSonido("/Sonidos/juego.wav");
         sonidoColision = cargarSonido("/Sonidos/colision.wav");
         sonidoGameOver = cargarSonido("/Sonidos/gameover.wav");
+        sonidoRocio = cargarSonido("/Sonidos/rocio.wav");
+        sonidoFlor = cargarSonido("/Sonidos/flor.wav");
+        sonidoMurcielagoMuerto = cargarSonido("/Sonidos/murcielago_muerto.wav");
     }
 
     /**
@@ -84,6 +89,27 @@ public class ControladorSonido {
     }
 
     /**
+     * Reproduce el sonido al recoger una gota de rocío.
+     */
+    public synchronized void reproducirRocio() {
+        reproducirUnaVez(sonidoRocio);
+    }
+
+    /**
+     * Reproduce el sonido al recoger una flor solar.
+     */
+    public synchronized void reproducirFlor() {
+        reproducirUnaVez(sonidoFlor);
+    }
+
+    /**
+     * Reproduce el sonido de la muerte de un murciélago.
+     */
+    public synchronized void reproducirMurcielagoMuerto() {
+        reproducirUnaVez(sonidoMurcielagoMuerto);
+    }
+
+    /**
      * Reproduce el sonido de Game Over.
      */
     public synchronized void reproducirGameOver() {
@@ -121,6 +147,9 @@ public class ControladorSonido {
         detenerClip(musicaJuego);
         detenerClip(sonidoColision);
         detenerClip(sonidoGameOver);
+        detenerClip(sonidoRocio);
+        detenerClip(sonidoFlor);
+        detenerClip(sonidoMurcielagoMuerto);
     }
 
     /**
@@ -142,6 +171,9 @@ public class ControladorSonido {
         cerrarClip(musicaJuego);
         cerrarClip(sonidoColision);
         cerrarClip(sonidoGameOver);
+        cerrarClip(sonidoRocio);
+        cerrarClip(sonidoFlor);
+        cerrarClip(sonidoMurcielagoMuerto);
     }
 
     /**

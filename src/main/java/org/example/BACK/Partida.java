@@ -1,4 +1,3 @@
-
 package org.example.BACK;
 
 import java.util.ArrayList;
@@ -97,6 +96,9 @@ public class Partida {
     /** Momento del último daño recibido. */
     private long ultimoDano;
 
+    /** Receptor de eventos (sonidos, etc.). Puede ser null. */
+    private EscuchaEventos escucha;
+
     /** Próximos tiempos de aparición de las recompensas. */
     private long proximaAparicionPolen;
     private long proximaAparicionRocio;
@@ -135,6 +137,15 @@ public class Partida {
         this.proximaAparicionMurcielago = 0;
 
         inicializarElementos();
+    }
+
+    /**
+     * Registra quien será avisado de los eventos de la partida.
+     *
+     * @param escucha receptor de eventos o null para ninguno.
+     */
+    public void setEscuchaEventos(EscuchaEventos escucha) {
+        this.escucha = escucha;
     }
 
     /**
@@ -485,6 +496,10 @@ public class Partida {
 
             if (estelaDash.colisionaCon(murcielago.getLimites())) {
                 murcielago.setActivo(false);
+
+                if (escucha != null) {
+                    escucha.murcielagoMuerto();
+                }
             }
         }
     }
@@ -584,6 +599,10 @@ public class Partida {
 
                 jugador.recuperarVida();
 
+                if (escucha != null) {
+                    escucha.rocioRecolectado();
+                }
+
                 proximaAparicionRocio =
                         tiempoActual + TIEMPO_ROCIO;
             }
@@ -596,6 +615,10 @@ public class Partida {
             if (florSolar.recolectar()) {
 
                 luciernaga.activarModoDorado();
+
+                if (escucha != null) {
+                    escucha.florRecolectada();
+                }
 
                 proximaAparicionFlor =
                         tiempoActual + TIEMPO_FLOR;
@@ -619,6 +642,10 @@ public class Partida {
 
                     // Confirmar la pérdida de una vida.
                     jugador.perderVida();
+
+                    if (escucha != null) {
+                        escucha.vidaPerdida();
+                    }
 
                     ultimoDano = tiempoActual;
 
