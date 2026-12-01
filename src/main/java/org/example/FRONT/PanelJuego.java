@@ -1,3 +1,4 @@
+
 package org.example.FRONT;
 
 import java.awt.Point;
@@ -233,7 +234,8 @@ public class PanelJuego extends JPanel {
      */
     private final SpriteAnimado murcielagoDerecha =
             new SpriteAnimado(
-                    Recursos.cuadros("Murcielago/derecha/murcielago", 8),
+                    Recursos.cuadros(
+                            "Luciernaga/Murcielago/derecha/murcielago", 8),
                     MS_POR_CUADRO_MURCIELAGO
             );
 
@@ -242,7 +244,8 @@ public class PanelJuego extends JPanel {
      */
     private final SpriteAnimado murcielagoIzquierda =
             new SpriteAnimado(
-                    Recursos.cuadros("Murcielago/izquierda/murcielago", 8),
+                    Recursos.cuadros(
+                            "Luciernaga/Murcielago/izquierda/murcielago", 8),
                     MS_POR_CUADRO_MURCIELAGO
             );
 
@@ -251,7 +254,8 @@ public class PanelJuego extends JPanel {
      */
     private final SpriteAnimado murcielagoFrente =
             new SpriteAnimado(
-                    Recursos.cuadros("Murcielago/frontal/murcielago", 8),
+                    Recursos.cuadros(
+                            "Luciernaga/Murcielago/frontal/murcielago", 8),
                     MS_POR_CUADRO_MURCIELAGO
             );
 
@@ -260,7 +264,8 @@ public class PanelJuego extends JPanel {
      */
     private final SpriteAnimado murcielagoEspalda =
             new SpriteAnimado(
-                    Recursos.cuadros("Murcielago/espalda/murcielago", 8),
+                    Recursos.cuadros(
+                            "Luciernaga/Murcielago/espalda/murcielago", 8),
                     MS_POR_CUADRO_MURCIELAGO
             );
 
