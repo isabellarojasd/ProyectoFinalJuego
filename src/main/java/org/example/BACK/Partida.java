@@ -7,70 +7,83 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Administra la logica principal de una partida de Luciernaga Nocturna.
+ * Administra la lógica principal de una partida de Luciérnaga Nocturna.
  *
- * Coordina al jugador, la luciernaga, los enemigos, las recompensas,
- * las colisiones, el tiempo y la dificultad progresiva.
+ * Coordina al jugador, la luciérnaga, los enemigos, los arbustos,
+ * la estela del DASH, las recompensas, las colisiones, el tiempo
+ * y la dificultad progresiva.
  *
- * @author Equipo Luciernaga Nocturna
- * @version 1.0
+ * @author Equipo Luciérnaga Nocturna
+ * @version 2.0
  */
 public class Partida {
 
-    // Dimensiones del escenario
+    /** Dimensiones del escenario. */
     private static final int ANCHO_PANTALLA = 800;
     private static final int ALTO_PANTALLA = 600;
 
-    // Configuracion de enemigos
+    /** Configuración de enemigos. */
     private static final int CANTIDAD_MURCIELAGOS = 4;
     private static final int VELOCIDAD_INICIAL = 3;
     private static final int INCREMENTO_DIFICULTAD = 1;
     private static final int VELOCIDAD_MAXIMA = 12;
 
-    // Intervalos de aparicion de recompensas
+    /** Intervalos de aparición de recompensas. */
     private static final long TIEMPO_POLEN = 2500;
     private static final long TIEMPO_ROCIO = 8000;
     private static final long TIEMPO_FLOR = 12000;
 
-    // Control de colisiones
+    /** Tiempo de invulnerabilidad después de recibir daño. */
     private static final long TIEMPO_INVULNERABILIDAD = 1000;
 
-    // Elementos principales
+    /** Elementos principales de la partida. */
     private Jugador jugador;
     private Luciernaga luciernaga;
 
+    /** Lista de enemigos de la partida. */
     private List<Murcielago> murcielagos;
 
+    /** Lista de escondites disponibles para las emboscadas. */
+    private List<Arbusto> arbustos;
+
+    /** Estela generada durante el DASH. */
+    private EstelaDash estelaDash;
+
+    /** Indica si el DASH estaba activo en la actualización anterior. */
+    private boolean dashActivoAnterior;
+
+    /** Recompensas del escenario. */
     private Polen polen;
     private Rocio rocio;
     private FlorSolar florSolar;
 
-    // Estado de la partida
+    /** Estado actual de la partida. */
     private EstadoJuego estado;
 
-    // Generador aleatorio
+    /** Generador de números aleatorios. */
     private final Random random;
 
-    // Control del tiempo
+    /** Control del tiempo de juego. */
     private long tiempoInicio;
     private long tiempoPausa;
     private long tiempoPausadoAcumulado;
 
-    // Control de dificultad
+    /** Nivel actual de dificultad. */
     private int nivelDificultad;
 
-    // Control de colisiones
+    /** Momento del último daño recibido. */
     private long ultimoDano;
 
-    // Control de aparicion de recompensas
+    /** Próximos tiempos de aparición de las recompensas. */
     private long proximaAparicionPolen;
     private long proximaAparicionRocio;
     private long proximaAparicionFlor;
 
     /**
-     * Constructor de la partida.
+     * Construye una partida para el jugador indicado.
      *
-     * @param jugador jugador que participara en el videojuego
+     * @param jugador Jugador que participará en el videojuego.
+     * @throws IllegalArgumentException Si el jugador es nulo.
      */
     public Partida(Jugador jugador) {
 
@@ -92,36 +105,38 @@ public class Partida {
         this.nivelDificultad = 0;
         this.ultimoDano = 0;
 
+        this.proximaAparicionPolen = 0;
+        this.proximaAparicionRocio = 0;
+        this.proximaAparicionFlor = 0;
+
         inicializarElementos();
     }
 
     /**
      * Inicializa los elementos de una partida nueva.
+     *
+     * Crea la luciérnaga, los cuatro murciélagos, los arbustos,
+     * la estela del DASH y las recompensas.
      */
     private void inicializarElementos() {
 
-        // Crear luciernaga en el centro del escenario
+        // Crear luciérnaga en el centro del escenario.
         luciernaga = new Luciernaga(
                 ANCHO_PANTALLA / 2,
                 ALTO_PANTALLA / 2
         );
 
-        // Crear lista de enemigos
-        murcielagos = new ArrayList<>();
+        // Inicializar la estela del DASH.
+        estelaDash = new EstelaDash();
+        dashActivoAnterior = false;
 
-        for (int i = 0; i < CANTIDAD_MURCIELAGOS; i++) {
+        // Crear los escondites.
+        inicializarArbustos();
 
-            int x = random.nextInt(ANCHO_PANTALLA);
-            int y = random.nextInt(ALTO_PANTALLA);
+        // Crear los enemigos.
+        inicializarMurcielagos();
 
-            int velocidad = VELOCIDAD_INICIAL + random.nextInt(2);
-
-            murcielagos.add(
-                    new Murcielago(x, y, velocidad)
-            );
-        }
-
-        // Crear recompensas
+        // Crear recompensas.
         polen = new Polen(
                 random.nextInt(ANCHO_PANTALLA - 20),
                 random.nextInt(ALTO_PANTALLA - 20)
@@ -136,6 +151,77 @@ public class Partida {
                 random.nextInt(ANCHO_PANTALLA - 32),
                 random.nextInt(ALTO_PANTALLA - 32)
         );
+    }
+
+    /**
+     * Crea los arbustos que funcionan como escondites.
+     *
+     * Los arbustos se mantienen en el BACK. Su representación visual
+     * se integrará posteriormente desde el controlador y el FRONT.
+     */
+    private void inicializarArbustos() {
+
+        arbustos = new ArrayList<>();
+
+        arbustos.add(new Arbusto(80, 100, 75, 55));
+        arbustos.add(new Arbusto(620, 100, 75, 55));
+        arbustos.add(new Arbusto(350, 470, 75, 55));
+    }
+
+    /**
+     * Crea los cuatro enemigos con sus comportamientos iniciales.
+     *
+     * Distribución:
+     * - Dos patrulleros.
+     * - Un perseguidor.
+     * - Una emboscada oculta en un arbusto.
+     */
+    private void inicializarMurcielagos() {
+
+        murcielagos = new ArrayList<>();
+
+        // Crear dos murciélagos patrulleros.
+        for (int i = 0; i < 2; i++) {
+
+            int x = random.nextInt(ANCHO_PANTALLA);
+            int y = random.nextInt(ALTO_PANTALLA);
+
+            int velocidad = VELOCIDAD_INICIAL + random.nextInt(2);
+
+            murcielagos.add(
+                    new Murcielago(
+                            x,
+                            y,
+                            velocidad,
+                            TipoMurcielago.PATRULLERO
+                    )
+            );
+        }
+
+        // Crear un murciélago perseguidor.
+        murcielagos.add(
+                new Murcielago(
+                        random.nextInt(ANCHO_PANTALLA),
+                        random.nextInt(ALTO_PANTALLA),
+                        VELOCIDAD_INICIAL,
+                        TipoMurcielago.PERSEGUIDOR
+                )
+        );
+
+        // Crear un murciélago de emboscada.
+        Murcielago emboscada = new Murcielago(
+                0,
+                0,
+                VELOCIDAD_INICIAL,
+                TipoMurcielago.EMBOSCADA
+        );
+
+        // Configurar su escondite.
+        Arbusto escondite = arbustos.get(0);
+
+        emboscada.configurarArbusto(escondite);
+
+        murcielagos.add(emboscada);
     }
 
     /**
@@ -185,7 +271,8 @@ public class Partida {
 
     /**
      * Actualiza los elementos principales de la partida.
-     * Este metodo sera ejecutado por el hilo principal del juego.
+     *
+     * Este método es ejecutado por el hilo principal del juego.
      */
     public synchronized void actualizar() {
 
@@ -193,22 +280,28 @@ public class Partida {
             return;
         }
 
-        // Actualizar movimiento de la luciernaga
+        // Actualizar movimiento de la luciérnaga.
         luciernaga.actualizar(
                 ANCHO_PANTALLA,
                 ALTO_PANTALLA
         );
 
-        // Actualizar recompensas
+        // Registrar el recorrido del DASH.
+        actualizarEstelaDash();
+
+        // Comprobar colisiones de la estela.
+        verificarColisionesEstela();
+
+        // Actualizar recompensas.
         actualizarRecompensas();
 
-        // Comprobar colisiones
+        // Comprobar colisiones generales.
         verificarColisiones();
 
-        // Actualizar dificultad
+        // Actualizar dificultad.
         actualizarDificultad();
 
-        // Comprobar si la partida termino
+        // Comprobar si la partida terminó.
         if (!jugador.estaVivo()) {
             finalizar();
         }
@@ -217,8 +310,47 @@ public class Partida {
     }
 
     /**
-     * Actualiza el movimiento de los murcielagos.
-     * Este metodo sera utilizado por el hilo de enemigos.
+     * Actualiza el registro de posiciones de la estela del DASH.
+     *
+     * Cuando comienza el DASH se inicializa la estela.
+     * Mientras permanece activo, se registra el recorrido real
+     * de la luciérnaga.
+     */
+    private void actualizarEstelaDash() {
+
+        boolean dashActivo = luciernaga.estaEnDash();
+
+        if (dashActivo) {
+
+            // Detectar el inicio del DASH.
+            if (!dashActivoAnterior) {
+
+                estelaDash.iniciar(
+                        luciernaga.getX(),
+                        luciernaga.getY(),
+                        luciernaga.getAncho(),
+                        luciernaga.getAlto()
+                );
+            }
+
+            // Registrar la posición actual.
+            estelaDash.registrarPosicion(
+                    luciernaga.getX(),
+                    luciernaga.getY(),
+                    luciernaga.getAncho(),
+                    luciernaga.getAlto()
+            );
+        }
+
+        dashActivoAnterior = dashActivo;
+    }
+
+    /**
+     * Actualiza el movimiento de los murciélagos.
+     *
+     * Este método es utilizado por el hilo de enemigos.
+     * Cada murciélago recibe la posición actual de la luciérnaga
+     * para ejecutar su comportamiento correspondiente.
      */
     public synchronized void actualizarMurcielagos() {
 
@@ -230,13 +362,42 @@ public class Partida {
 
             murcielago.actualizar(
                     ANCHO_PANTALLA,
-                    ALTO_PANTALLA
+                    ALTO_PANTALLA,
+                    luciernaga
             );
+        }
+
+        // Comprobar si algún enemigo toca la estela.
+        verificarColisionesEstela();
+    }
+
+    /**
+     * Comprueba las colisiones entre la estela del DASH
+     * y los murciélagos activos y visibles.
+     *
+     * Los murciélagos que entran en contacto con el recorrido
+     * son eliminados de la partida.
+     */
+    private void verificarColisionesEstela() {
+
+        if (estelaDash == null || !estelaDash.estaActiva()) {
+            return;
+        }
+
+        for (Murcielago murcielago : murcielagos) {
+
+            if (!murcielago.isActivo() || !murcielago.estaVisible()) {
+                continue;
+            }
+
+            if (estelaDash.colisionaCon(murcielago.getLimites())) {
+                murcielago.setActivo(false);
+            }
         }
     }
 
     /**
-     * Actualiza las recompensas y controla su reaparicion.
+     * Actualiza las recompensas y controla su reaparición.
      */
     private void actualizarRecompensas() {
 
@@ -246,7 +407,7 @@ public class Partida {
         rocio.actualizar();
         florSolar.actualizar();
 
-        // Reaparicion del polen
+        // Reaparición del polen.
         if (!polen.isActivo()
                 && tiempoActual >= proximaAparicionPolen) {
 
@@ -256,7 +417,7 @@ public class Partida {
             );
         }
 
-        // Reaparicion del rocio
+        // Reaparición del rocío.
         if (!rocio.isActivo()
                 && tiempoActual >= proximaAparicionRocio) {
 
@@ -266,7 +427,7 @@ public class Partida {
             );
         }
 
-        // Reaparicion de la flor solar
+        // Reaparición de la flor solar.
         if (!florSolar.isActivo()
                 && tiempoActual >= proximaAparicionFlor) {
 
@@ -278,8 +439,11 @@ public class Partida {
     }
 
     /**
-     * Comprueba las colisiones entre la luciernaga
-     * y los diferentes objetos del escenario.
+     * Comprueba las colisiones entre la luciérnaga y los objetos
+     * del escenario.
+     *
+     * Conserva las recompensas, el sistema de vidas y la
+     * invulnerabilidad después de recibir daño.
      */
     public synchronized void verificarColisiones() {
 
@@ -291,12 +455,12 @@ public class Partida {
             return;
         }
 
-        // Obtener limites de la luciernaga
+        // Obtener límites de la luciérnaga.
         var limitesLuciernaga = luciernaga.getLimites();
 
         long tiempoActual = System.currentTimeMillis();
 
-        // Colision con el polen
+        // Colisión con el polen.
         if (polen.isActivo()
                 && limitesLuciernaga.intersects(polen.getLimites())) {
 
@@ -304,7 +468,7 @@ public class Partida {
 
                 int puntos = polen.getPuntos();
 
-                // Duplicar puntos durante el poder dorado
+                // Duplicar puntos durante el poder dorado.
                 if (luciernaga.estaEnModoDorado()) {
                     puntos *= 2;
                 }
@@ -316,7 +480,7 @@ public class Partida {
             }
         }
 
-        // Colision con el rocio
+        // Colisión con el rocío.
         if (rocio.isActivo()
                 && limitesLuciernaga.intersects(rocio.getLimites())) {
 
@@ -329,7 +493,7 @@ public class Partida {
             }
         }
 
-        // Colision con la flor solar
+        // Colisión con la flor solar.
         if (florSolar.isActivo()
                 && limitesLuciernaga.intersects(florSolar.getLimites())) {
 
@@ -342,13 +506,14 @@ public class Partida {
             }
         }
 
-        // Colision con los murcielagos
+        // Colisión con los murciélagos.
         if (!luciernaga.estaEnModoDorado()
                 && tiempoActual - ultimoDano >= TIEMPO_INVULNERABILIDAD) {
 
             for (Murcielago murcielago : murcielagos) {
 
                 if (murcielago.isActivo()
+                        && murcielago.estaVisible()
                         && limitesLuciernaga.intersects(
                         murcielago.getLimites())) {
 
@@ -357,7 +522,7 @@ public class Partida {
                     ultimoDano = tiempoActual;
 
                     // Reubicar al personaje para evitar
-                    // colisiones repetidas en el mismo lugar
+                    // colisiones repetidas en el mismo lugar.
                     luciernaga.setPosicion(
                             ANCHO_PANTALLA / 2,
                             ALTO_PANTALLA / 2
@@ -372,6 +537,9 @@ public class Partida {
     /**
      * Aumenta progresivamente la velocidad de los enemigos
      * cada treinta segundos de juego.
+     *
+     * La velocidad máxima se mantiene limitada para evitar
+     * que los enemigos superen el valor establecido.
      */
     private void actualizarDificultad() {
 
@@ -424,7 +592,7 @@ public class Partida {
     }
 
     /**
-     * Finaliza la partida.
+     * Finaliza la partida y detiene el movimiento de la luciérnaga.
      */
     public void finalizar() {
 
@@ -463,10 +631,20 @@ public class Partida {
         inicializarElementos();
     }
 
+    /**
+     * Comprueba si la partida ha terminado.
+     *
+     * @return true si terminó; false en caso contrario.
+     */
     public boolean haTerminado() {
         return estado == EstadoJuego.GAME_OVER;
     }
 
+    /**
+     * Obtiene el tiempo transcurrido de la partida en segundos.
+     *
+     * @return Tiempo jugado en segundos.
+     */
     public long getTiempoJugado() {
 
         if (tiempoInicio == 0) {
@@ -487,42 +665,110 @@ public class Partida {
         );
     }
 
+    /**
+     * Obtiene el jugador de la partida.
+     *
+     * @return Jugador actual.
+     */
     public Jugador getJugador() {
         return jugador;
     }
 
+    /**
+     * Obtiene la luciérnaga de la partida.
+     *
+     * @return Luciérnaga actual.
+     */
     public Luciernaga getLuciernaga() {
         return luciernaga;
     }
 
+    /**
+     * Obtiene la lista de murciélagos.
+     *
+     * @return Lista no modificable de murciélagos.
+     */
     public List<Murcielago> getMurcielagos() {
         return Collections.unmodifiableList(murcielagos);
     }
 
+    /**
+     * Obtiene los arbustos del escenario.
+     *
+     * @return Lista no modificable de arbustos.
+     */
+    public List<Arbusto> getArbustos() {
+        return Collections.unmodifiableList(arbustos);
+    }
+
+    /**
+     * Obtiene la estela del DASH.
+     *
+     * @return Estela actual de la luciérnaga.
+     */
+    public EstelaDash getEstelaDash() {
+        return estelaDash;
+    }
+
+    /**
+     * Obtiene el polen de la partida.
+     *
+     * @return Polen actual.
+     */
     public Polen getPolen() {
         return polen;
     }
 
+    /**
+     * Obtiene el rocío de la partida.
+     *
+     * @return Rocío actual.
+     */
     public Rocio getRocio() {
         return rocio;
     }
 
+    /**
+     * Obtiene la flor solar de la partida.
+     *
+     * @return Flor solar actual.
+     */
     public FlorSolar getFlorSolar() {
         return florSolar;
     }
 
+    /**
+     * Obtiene el estado actual de la partida.
+     *
+     * @return Estado de juego.
+     */
     public EstadoJuego getEstado() {
         return estado;
     }
 
+    /**
+     * Obtiene el nivel de dificultad actual.
+     *
+     * @return Nivel de dificultad.
+     */
     public int getNivelDificultad() {
         return nivelDificultad;
     }
 
+    /**
+     * Obtiene el ancho del escenario.
+     *
+     * @return Ancho de pantalla en píxeles.
+     */
     public int getAnchoPantalla() {
         return ANCHO_PANTALLA;
     }
 
+    /**
+     * Obtiene el alto del escenario.
+     *
+     * @return Alto de pantalla en píxeles.
+     */
     public int getAltoPantalla() {
         return ALTO_PANTALLA;
     }

@@ -10,8 +10,14 @@ import java.util.function.Consumer;
 
 /**
  * Controlador principal del videojuego.
- * Conecta la lógica de la partida con la interfaz gráfica
- * y administra los hilos de ejecución.
+ * Conecta la logica de la partida con la interfaz grafica
+ * y administra los hilos de ejecucion.
+ *
+ * Tambien coordina las acciones de movimiento y habilidades
+ * especiales del personaje principal.
+ *
+ * @author Equipo Luciernaga Nocturna
+ * @version 1.0
  */
 public class ControladorJuego {
 
@@ -27,9 +33,9 @@ public class ControladorJuego {
     /**
      * Construye el controlador e inicializa los hilos.
      *
-     * @param jugador jugador que participará en la partida
-     * @param actualizarVista acción para refrescar la interfaz gráfica
-     * @param accionGameOver acción que se ejecutará al terminar la partida
+     * @param jugador jugador que participara en la partida.
+     * @param actualizarVista accion para refrescar la interfaz grafica.
+     * @param accionGameOver accion que se ejecutara al terminar la partida.
      */
     public ControladorJuego(
             Jugador jugador,
@@ -53,6 +59,7 @@ public class ControladorJuego {
      * Inicia la partida y sus respectivos hilos.
      */
     public void iniciarPartida() {
+
         if (partida.getEstado() != EstadoJuego.INICIO) {
             return;
         }
@@ -66,9 +73,10 @@ public class ControladorJuego {
     }
 
     /**
-     * Pausa la partida.
+     * Pausa la partida cuando se encuentra en ejecucion.
      */
     public void pausarPartida() {
+
         if (partida.getEstado() == EstadoJuego.JUGANDO) {
             partida.pausar();
             notificarActualizacion();
@@ -76,9 +84,10 @@ public class ControladorJuego {
     }
 
     /**
-     * Reanuda una partida pausada.
+     * Reanuda una partida que se encuentra pausada.
      */
     public void reanudarPartida() {
+
         if (partida.getEstado() == EstadoJuego.PAUSADO) {
             partida.reanudar();
             notificarActualizacion();
@@ -86,9 +95,10 @@ public class ControladorJuego {
     }
 
     /**
-     * Finaliza la partida y detiene los hilos.
+     * Finaliza la partida y detiene los hilos de ejecucion.
      */
     public void finalizarPartida() {
+
         if (partida.getEstado() != EstadoJuego.GAME_OVER) {
             partida.finalizar();
         }
@@ -98,33 +108,54 @@ public class ControladorJuego {
     }
 
     /**
-     * Establece la dirección de movimiento de la luciérnaga.
+     * Establece la direccion de movimiento de la luciernaga.
      *
-     * @param dx dirección horizontal
-     * @param dy dirección vertical
+     * @param dx direccion horizontal.
+     * @param dy direccion vertical.
      */
     public void moverLuciernaga(int dx, int dy) {
+
         if (partida.getEstado() == EstadoJuego.JUGANDO) {
             partida.getLuciernaga().establecerDireccion(dx, dy);
         }
     }
 
     /**
-     * Detiene el movimiento de la luciérnaga.
+     * Detiene el movimiento normal de la luciernaga.
      */
     public void detenerMovimiento() {
+
         partida.getLuciernaga().detenerMovimiento();
     }
 
     /**
+     * Solicita activar el DASH de la luciernaga.
+     * La habilidad solamente puede activarse durante una partida
+     * en ejecucion y cuando cumple las condiciones establecidas.
+     *
+     * @return true si el DASH se activo correctamente.
+     */
+    public boolean activarDash() {
+
+        if (partida.getEstado() != EstadoJuego.JUGANDO) {
+            return false;
+        }
+
+        return partida.getLuciernaga().activarDash();
+    }
+
+    /**
      * Comprueba el estado de la partida y actualiza la interfaz.
+     * Tambien gestiona la notificacion de finalizacion del juego.
      */
     private void notificarActualizacion() {
 
         if (partida.haTerminado()) {
+
             detenerHilos();
 
             if (!notificacionGameOverEnviada) {
+
                 notificacionGameOverEnviada = true;
 
                 if (accionGameOver != null) {
@@ -134,6 +165,7 @@ public class ControladorJuego {
         }
 
         if (actualizarVista != null) {
+
             SwingUtilities.invokeLater(
                     () -> actualizarVista.accept(partida)
             );
@@ -141,9 +173,10 @@ public class ControladorJuego {
     }
 
     /**
-     * Detiene los dos hilos de ejecución.
+     * Detiene los dos hilos de ejecucion.
      */
     private void detenerHilos() {
+
         hiloJuego.detenerHilo();
         hiloEnemigos.detenerHilo();
     }
@@ -151,25 +184,25 @@ public class ControladorJuego {
     /**
      * Obtiene la partida actual.
      *
-     * @return partida administrada por el controlador
+     * @return partida administrada por el controlador.
      */
     public Partida getPartida() {
         return partida;
     }
 
     /**
-     * Comprueba si la partida está activa.
+     * Comprueba si la partida se encuentra activa.
      *
-     * @return true si está jugando
+     * @return true si la partida esta en ejecucion.
      */
     public boolean estaJugando() {
         return partida.getEstado() == EstadoJuego.JUGANDO;
     }
 
     /**
-     * Comprueba si la partida terminó.
+     * Comprueba si la partida termino.
      *
-     * @return true si terminó
+     * @return true si la partida ha finalizado.
      */
     public boolean haTerminado() {
         return partida.haTerminado();
