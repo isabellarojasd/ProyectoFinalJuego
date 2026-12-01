@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * Pantalla final: resultado de la partida y Top 3 del ranking.
  */
-public class VentanaGameOver extends JPanel {
+public class VentanaGameOver extends PanelFondo {
 
     /**
      * Atributo lblResultado (uso interno de la clase)

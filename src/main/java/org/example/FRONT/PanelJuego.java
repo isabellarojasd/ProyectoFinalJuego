@@ -1,4 +1,3 @@
-
 package org.example.FRONT;
 
 import java.awt.Point;
@@ -44,6 +43,17 @@ public class PanelJuego extends JPanel {
      * de la luciérnaga sin modificar sus dimensiones lógicas.
      */
     private static final float ESCALA_LUCIERNAGA = 2.0f;
+
+    /**
+     * Duración de cada cuadro del aleteo de los murciélagos (ms).
+     */
+    private static final int MS_POR_CUADRO_MURCIELAGO = 70;
+
+    /**
+     * Tamaño con el que se dibuja el sprite del murciélago (px).
+     * El área de colisión no cambia; solo se agranda el dibujo.
+     */
+    private static final int TAMANO_MURCIELAGO = 64;
 
     /**
      * Imagen de fondo utilizada para representar el escenario.
@@ -189,12 +199,39 @@ public class PanelJuego extends JPanel {
             );
 
     /**
-     * Animación utilizada para representar a los murciélagos.
+     * Animación de los murciélagos volando hacia la derecha.
      */
-    private final SpriteAnimado murcielago =
+    private final SpriteAnimado murcielagoDerecha =
             new SpriteAnimado(
-                    Recursos.cuadros("murcielago", 2),
-                    MS_POR_CUADRO
+                    Recursos.cuadros("Murcielago/derecha/murcielago", 8),
+                    MS_POR_CUADRO_MURCIELAGO
+            );
+
+    /**
+     * Animación de los murciélagos volando hacia la izquierda.
+     */
+    private final SpriteAnimado murcielagoIzquierda =
+            new SpriteAnimado(
+                    Recursos.cuadros("Murcielago/izquierda/murcielago", 8),
+                    MS_POR_CUADRO_MURCIELAGO
+            );
+
+    /**
+     * Animación de los murciélagos volando hacia abajo (de frente).
+     */
+    private final SpriteAnimado murcielagoFrente =
+            new SpriteAnimado(
+                    Recursos.cuadros("Murcielago/frontal/murcielago", 8),
+                    MS_POR_CUADRO_MURCIELAGO
+            );
+
+    /**
+     * Animación de los murciélagos volando hacia arriba (de espalda).
+     */
+    private final SpriteAnimado murcielagoEspalda =
+            new SpriteAnimado(
+                    Recursos.cuadros("Murcielago/espalda/murcielago", 8),
+                    MS_POR_CUADRO_MURCIELAGO
             );
 
     /**
@@ -491,6 +528,22 @@ public class PanelJuego extends JPanel {
                         null
                 );
 
+            } else if (e.getTipo() == TipoElemento.MURCIELAGO) {
+
+                // El murciélago se dibuja cuadrado y centrado sobre su
+                // área de colisión, para no deformar el sprite.
+                int x = e.getX() + (e.getAncho() - TAMANO_MURCIELAGO) / 2;
+                int y = e.getY() + (e.getAlto() - TAMANO_MURCIELAGO) / 2;
+
+                g2.drawImage(
+                        sprite,
+                        x,
+                        y,
+                        TAMANO_MURCIELAGO,
+                        TAMANO_MURCIELAGO,
+                        null
+                );
+
             } else {
 
                 // Los demás elementos conservan su tamaño original.
@@ -580,6 +633,7 @@ public class PanelJuego extends JPanel {
      *
      * Para la luciérnaga determina la animación según su estado
      * de movimiento, orientación, dash y activación del poder dorado.
+     * Para los murciélagos usa la orientación hacia donde vuelan.
      *
      * El poder dorado conserva la prioridad sobre las demás animaciones.
      *
@@ -694,7 +748,22 @@ public class PanelJuego extends JPanel {
                 }
 
             case MURCIELAGO:
-                return murcielago.getCuadroActual();
+
+                switch (e.getOrientacion()) {
+
+                    case "derecha":
+                        return murcielagoDerecha.getCuadroActual();
+
+                    case "izquierda":
+                        return murcielagoIzquierda.getCuadroActual();
+
+                    case "espalda":
+                        return murcielagoEspalda.getCuadroActual();
+
+                    case "frente":
+                    default:
+                        return murcielagoFrente.getCuadroActual();
+                }
 
             case POLEN:
                 return polen;

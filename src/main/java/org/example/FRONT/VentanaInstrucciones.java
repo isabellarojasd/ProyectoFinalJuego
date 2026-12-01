@@ -11,7 +11,7 @@ import javax.swing.JLabel;
 /**
  * Pantalla con las reglas del juego y los controles.
  */
-public class VentanaInstrucciones extends JPanel {
+public class VentanaInstrucciones extends PanelFondo {
 
     /**
      * Atributo btnVolver (uso interno de la clase).
@@ -40,6 +40,9 @@ public class VentanaInstrucciones extends JPanel {
 
         String[] reglas = {
                 "Muévete con las flechas del teclado.",
+                "Barra espaciadora: DASH, un impulso rápido en la dirección en que te mueves",
+                "(debes estar en movimiento; se recarga 4 segundos).",
+                "Los murciélagos que toques con el recorrido del DASH mueren.",
                 "Polen: +30 puntos.",
                 "Si un murciélago te toca pierdes 1 vida (empiezas con 3).",
                 "Gota de rocío: recuperas 1 vida (máximo 3).",

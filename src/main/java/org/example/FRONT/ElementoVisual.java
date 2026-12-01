@@ -1,4 +1,3 @@
-
 package org.example.FRONT;
 
 /**
@@ -55,6 +54,12 @@ public class ElementoVisual {
     private final boolean enMovimiento;
 
     /**
+     * Orientación visual del elemento (derecha, izquierda, frente
+     * o espalda). Se usa con los murciélagos para elegir su animación.
+     */
+    private final String orientacion;
+
+    /**
      * Construye un elemento visual sin indicar movimiento.
      *
      * Por defecto, el elemento se considera estático.
@@ -100,6 +105,43 @@ public class ElementoVisual {
         this.ancho = ancho;
         this.alto = alto;
         this.enMovimiento = enMovimiento;
+        this.orientacion = "frente";
+    }
+
+    /**
+     * Construye un elemento visual con orientación (murciélagos).
+     *
+     * @param tipo tipo de elemento que se va a representar
+     * @param x posición horizontal en píxeles
+     * @param y posición vertical en píxeles
+     * @param ancho ancho de dibujo en píxeles
+     * @param alto alto de dibujo en píxeles
+     * @param orientacion derecha, izquierda, frente o espalda
+     */
+    public ElementoVisual(
+            TipoElemento tipo,
+            int x,
+            int y,
+            int ancho,
+            int alto,
+            String orientacion
+    ) {
+        this.tipo = tipo;
+        this.x = x;
+        this.y = y;
+        this.ancho = ancho;
+        this.alto = alto;
+        this.enMovimiento = true;
+        this.orientacion = orientacion != null ? orientacion : "frente";
+    }
+
+    /**
+     * Obtiene la orientación visual del elemento.
+     *
+     * @return derecha, izquierda, frente o espalda
+     */
+    public String getOrientacion() {
+        return orientacion;
     }
 
     /**

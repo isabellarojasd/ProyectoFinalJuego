@@ -13,7 +13,7 @@ import java.awt.Font;
 /**
  * Pantalla donde el jugador escribe su nombre antes de empezar.
  */
-public class VentanaNombre extends JPanel {
+public class VentanaNombre extends PanelFondo {
 
     /**
      * Atributo campoNombre (uso interno de la clase).
