@@ -45,6 +45,9 @@ public class PanelJuego extends JPanel {
      */
     private static final float ESCALA_LUCIERNAGA = 2.0f;
 
+    // Aumento visual del 40 % para los objetos recolectables.
+    private static final float ESCALA_ITEMS = 1.4f;
+
     /**
      * Duración de cada cuadro del aleteo de los murciélagos (ms).
      */
@@ -490,6 +493,8 @@ public class PanelJuego extends JPanel {
      *
      * @param g contexto gráfico utilizado para dibujar el panel
      */
+
+
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
@@ -526,32 +531,63 @@ public class PanelJuego extends JPanel {
 
             if (e.getTipo() == TipoElemento.LUCIERNAGA) {
 
-                // Cálculo del tamaño visual ampliado.
-                int ancho = Math.round(
-                        e.getAncho() * ESCALA_LUCIERNAGA
-                );
+                if (!e.isEnMovimiento() && !dorada && !dashActivo) {
 
-                int alto = Math.round(
-                        e.getAlto() * ESCALA_LUCIERNAGA
-                );
+                    // Tamaño visual de reposo, conservando proporciones.
+                    int altoReposo = Math.round(
+                            e.getAlto() * ESCALA_LUCIERNAGA * 2.0f
+                    );
 
-                // Conservación del centro del personaje.
-                int x = e.getX() - (ancho - e.getAncho()) / 2;
-                int y = e.getY() - (alto - e.getAlto()) / 2;
+                    int anchoReposo = Math.round(
+                            altoReposo * 146f / 321f
+                    );
 
-                g2.drawImage(
-                        sprite,
-                        x,
-                        y,
-                        ancho,
-                        alto,
-                        null
-                );
+                    // Conservación del centro del personaje.
+                    int centroX = e.getX() + e.getAncho() / 2;
+                    int centroY = e.getY() + e.getAlto() / 2;
+
+                    int x = centroX - anchoReposo / 2;
+                    int y = centroY - altoReposo / 2;
+
+                    // Recorte del espacio transparente del sprite.
+                    g2.drawImage(
+                            sprite,
+                            x,
+                            y,
+                            x + anchoReposo,
+                            y + altoReposo,
+                            87, 44,
+                            233, 365,
+                            null
+                    );
+
+                } else {
+
+                    // Movimiento, vuelo y DASH conservan su escala actual.
+                    int ancho = Math.round(
+                            e.getAncho() * ESCALA_LUCIERNAGA
+                    );
+
+                    int alto = Math.round(
+                            e.getAlto() * ESCALA_LUCIERNAGA
+                    );
+
+                    int x = e.getX() - (ancho - e.getAncho()) / 2;
+                    int y = e.getY() - (alto - e.getAlto()) / 2;
+
+                    g2.drawImage(
+                            sprite,
+                            x,
+                            y,
+                            ancho,
+                            alto,
+                            null
+                    );
+                }
 
             } else if (e.getTipo() == TipoElemento.MURCIELAGO) {
 
-                // El murciélago se dibuja cuadrado y centrado sobre su
-                // área de colisión, para no deformar el sprite.
+                // Dibujo del murciélago.
                 int x = e.getX() + (e.getAncho() - TAMANO_MURCIELAGO) / 2;
                 int y = e.getY() + (e.getAlto() - TAMANO_MURCIELAGO) / 2;
 
@@ -561,6 +597,33 @@ public class PanelJuego extends JPanel {
                         y,
                         TAMANO_MURCIELAGO,
                         TAMANO_MURCIELAGO,
+                        null
+                );
+
+            } else if (
+                    e.getTipo() == TipoElemento.POLEN
+                            || e.getTipo() == TipoElemento.ROCIO
+                            || e.getTipo() == TipoElemento.FLOR_SOLAR
+            ) {
+
+                // Aumento visual del 40 % de los objetos.
+                int ancho = Math.round(
+                        e.getAncho() * ESCALA_ITEMS
+                );
+
+                int alto = Math.round(
+                        e.getAlto() * ESCALA_ITEMS
+                );
+
+                int x = e.getX() - (ancho - e.getAncho()) / 2;
+                int y = e.getY() - (alto - e.getAlto()) / 2;
+
+                g2.drawImage(
+                        sprite,
+                        x,
+                        y,
+                        ancho,
+                        alto,
                         null
                 );
 
@@ -581,6 +644,8 @@ public class PanelJuego extends JPanel {
         dibujarNiebla(g2);
         dibujarMarcador(g2);
     }
+
+
 
     /**
      * Dibuja la animación de la estela mientras el DASH está activo.
